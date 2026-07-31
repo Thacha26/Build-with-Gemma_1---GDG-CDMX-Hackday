@@ -85,6 +85,21 @@
           <span id="hint_monto_pago" class="field-hint">Este campo involucra dinero: confírmalo cuidadosamente antes de pagar.</span>
         </div>
 
+        <div class="form-field form-field-checkbox is-sensible">
+          <label for="acepto_terminos">
+            <input
+              type="checkbox"
+              id="acepto_terminos"
+              name="acepto_terminos"
+              required
+              data-sensible="true"
+              aria-describedby="hint_acepto_terminos">
+            Acepto los términos y condiciones y autorizo el cargo a mi cuenta
+            <span class="sensible-badge">Dato sensible</span>
+          </label>
+          <span id="hint_acepto_terminos" class="field-hint">Debes confirmar esto de viva voz antes de continuar.</span>
+        </div>
+
         <button type="button" id="btn-pagar" class="btn btn-primary">
           Pagar
         </button>

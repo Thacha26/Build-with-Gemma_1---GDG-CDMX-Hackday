@@ -10,6 +10,7 @@
     'input[type="email"]',
     'input[type="tel"]',
     'input[type="number"]',
+    'input[type="checkbox"]',
     'input:not([type])',
     'textarea',
     'select',
@@ -18,6 +19,14 @@
   const PALABRAS_SENSIBLES = [
     'monto', 'pago', 'cuenta', 'clabe', 'tarjeta', 'cvv', 'nip',
     'contrasena', 'contraseña', 'password', 'card',
+  ];
+
+  // Solo aplica a checkboxes: una casilla de "acepto los términos" o de
+  // autorización es una decisión de consentimiento, no de dinero, pero
+  // merece la misma compuerta de confirmación explícita antes de marcarse.
+  const PALABRAS_CONSENTIMIENTO = [
+    'terminos', 'términos', 'condiciones', 'acepto', 'autorizo',
+    'consentimiento', 'aviso de privacidad', 'privacidad',
   ];
 
   // Rango Unicode de marcas diacríticas combinantes (U+0300-U+036F), construido
@@ -40,7 +49,7 @@
     if (tag === 'select') return 'select';
     if (tag === 'textarea') return 'textarea';
     const tipo = (el.getAttribute('type') || 'text').toLowerCase();
-    if (['text', 'email', 'tel', 'number'].includes(tipo)) return tipo;
+    if (['text', 'email', 'tel', 'number', 'checkbox'].includes(tipo)) return tipo;
     return 'text';
   }
 
@@ -115,7 +124,18 @@
       el.getAttribute('autocomplete'),
     ];
     const normalizado = candidatos.map(normalizarTexto).join(' ');
-    return PALABRAS_SENSIBLES.some((kw) => normalizado.includes(normalizarTexto(kw)));
+
+    if (PALABRAS_SENSIBLES.some((kw) => normalizado.includes(normalizarTexto(kw)))) {
+      return true;
+    }
+
+    // Una casilla de términos/condiciones/autorización también requiere
+    // confirmación explícita, aunque no hable de dinero.
+    if (mapearTipo(el) === 'checkbox') {
+      return PALABRAS_CONSENTIMIENTO.some((kw) => normalizado.includes(normalizarTexto(kw)));
+    }
+
+    return false;
   }
 
   function esRequerido(el) {
@@ -146,13 +166,14 @@
       if (!el.id && !el.name) {
         el.setAttribute('data-compa-id', id);
       }
+      const tipo = mapearTipo(el);
 
       return {
         id,
-        tipo: mapearTipo(el),
+        tipo,
         etiqueta,
         placeholder: el.getAttribute('placeholder') || null,
-        valor_actual: el.value || '',
+        valor_actual: tipo === 'checkbox' ? String(el.checked) : (el.value || ''),
         requerido: esRequerido(el),
         sensible: esSensible(el, etiqueta),
       };

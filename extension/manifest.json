@@ -14,7 +14,7 @@
   "content_scripts": [
     {
       "matches": ["<all_urls>"],
-      "js": ["lib/storage.js", "lib/dom-scanner.js", "lib/voice.js", "content.js"],
+      "js": ["lib/storage.js", "lib/dom-scanner.js", "lib/voice.js", "lib/shadow-ui.js", "content.js"],
       "css": ["styles.css"]
     }
   ],

@@ -11,11 +11,13 @@
  *                                     -> idle (on error, after friendly fallback)
  */
 (function () {
-  const { domScanner, voice, storage } = window.CompaDigital || {};
-  if (!domScanner || !voice || !storage) {
+  const { domScanner, voice, storage, shadowUI } = window.CompaDigital || {};
+  if (!domScanner || !voice || !storage || !shadowUI) {
     console.error('[CompaDigital] Módulos base no cargados; content.js no puede iniciar.');
     return;
   }
+
+  const MAX_REINTENTOS_ESCUCHA = 2;
 
   // Rango Unicode de marcas diacríticas combinantes (U+0300-U+036F), construido
   // por código de carácter para evitar cualquier ambigüedad de codificación.
@@ -61,35 +63,27 @@
     );
   }
 
-  // --- UI ---------------------------------------------------------------
+  const FRASES_AFIRMATIVAS_CHECKBOX = [
+    'true', 'si', 'sí', '1', 'on', 'checked', 'acepto', 'autorizo', 'de acuerdo',
+  ];
+
+  function esValorAfirmativo(valor) {
+    const normalizado = normalizar(String(valor));
+    return FRASES_AFIRMATIVAS_CHECKBOX.includes(normalizado);
+  }
+
+  // --- UI (Shadow DOM, aislada del CSS de la página real) ----------------
 
   function inyectarUI() {
-    if (document.getElementById('compa-digital-boton')) return;
+    if (elementoBoton) return;
 
-    elementoBoton = document.createElement('button');
-    elementoBoton.id = 'compa-digital-boton';
-    elementoBoton.type = 'button';
-    elementoBoton.setAttribute('aria-label', 'Activar Compa Digital, asistente de voz para trámites');
-    elementoBoton.innerHTML = '<span aria-hidden="true">🎙️</span>';
+    const referencias = shadowUI.crearUI();
+    elementoBoton = referencias.boton;
+    elementoPanel = referencias.panel;
+    elementoEstadoTexto = referencias.estado;
+    elementoTranscripcion = referencias.transcripcion;
+
     elementoBoton.addEventListener('click', alternarEscucha);
-
-    elementoPanel = document.createElement('div');
-    elementoPanel.id = 'compa-digital-panel';
-    elementoPanel.setAttribute('role', 'status');
-
-    elementoEstadoTexto = document.createElement('div');
-    elementoEstadoTexto.id = 'compa-digital-estado';
-    elementoEstadoTexto.setAttribute('aria-live', 'polite');
-    elementoEstadoTexto.textContent = 'Compa Digital listo. Toca el micrófono o usa Alt+Shift+C.';
-
-    elementoTranscripcion = document.createElement('div');
-    elementoTranscripcion.id = 'compa-digital-transcripcion';
-
-    elementoPanel.appendChild(elementoEstadoTexto);
-    elementoPanel.appendChild(elementoTranscripcion);
-
-    document.body.appendChild(elementoPanel);
-    document.body.appendChild(elementoBoton);
   }
 
   function actualizarEstadoVisual(nuevoEstado, mensaje) {
@@ -137,7 +131,7 @@
     mostrarTranscripcion('');
   }
 
-  function iniciarTurnoEscucha() {
+  function iniciarTurnoEscucha(reintentosRestantes = MAX_REINTENTOS_ESCUCHA) {
     if (!voice.reconocimientoDisponible()) {
       actualizarEstadoVisual(
         'idle',
@@ -158,10 +152,34 @@
         }
       },
       onError: (info) => {
-        if (info.error === 'no-speech' || info.error === 'aborted') {
-          finalizarConversacion('No escuché nada. Toca el micrófono para intentar de nuevo.');
+        // Ambiente ruidoso o silencio prolongado: el navegador dispara
+        // 'no-speech' seguido. En vez de tirar toda la conversación al
+        // primer error, reintentamos en silencio unas veces antes de
+        // rendirnos - así una persona mayor o en un lugar ruidoso no
+        // pierde el hilo por una pausa o un ruido de fondo.
+        if (info.error === 'no-speech') {
+          if (reintentosRestantes > 0) {
+            iniciarTurnoEscucha(reintentosRestantes - 1);
+            return;
+          }
+          finalizarConversacion('No logré escucharte bien, parece que hay ruido. Toca el micrófono para intentar de nuevo.');
           return;
         }
+
+        // 'aborted' ocurre cuando NOSOTROS llamamos a detenerEscucha()
+        // (por ejemplo al cancelar la conversación) - no es un error real,
+        // no hace falta mostrar nada ni reintentar.
+        if (info.error === 'aborted') {
+          return;
+        }
+
+        if (info.error === 'audio-capture' || info.error === 'not-allowed') {
+          const mensajeMic = 'No tengo acceso a tu micrófono. Revisa los permisos del navegador para este sitio.';
+          finalizarConversacion(mensajeMic);
+          voice.hablar(mensajeMic);
+          return;
+        }
+
         console.error('[CompaDigital] Error de voz', info);
         actualizarEstadoVisual('idle', MENSAJE_ERROR_RED);
         voice.hablar(MENSAJE_ERROR_RED, { onend: () => actualizarEstadoVisual('idle', 'Toca el micrófono para reintentar.') });
@@ -222,7 +240,13 @@
         console.warn(`[CompaDigital] No se encontró el campo "${id}" para llenar.`);
         continue;
       }
-      elemento.value = valor;
+      // Las casillas (términos y condiciones, autorizaciones) no tienen
+      // .value útil: se marcan o desmarcan con .checked.
+      if (elemento.type === 'checkbox') {
+        elemento.checked = esValorAfirmativo(valor);
+      } else {
+        elemento.value = valor;
+      }
       elemento.dispatchEvent(new Event('input', { bubbles: true }));
       elemento.dispatchEvent(new Event('change', { bubbles: true }));
     }

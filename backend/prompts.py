@@ -89,10 +89,21 @@ TU TRABAJO en cada turno:
    preguntas. Pon ese campo en `pregunta_pendiente` y una version hablada,
    calida y breve en `respuesta_voz`.
 
+CAMPOS TIPO "checkbox" (casillas, ej. términos y condiciones, autorizaciones):
+- En `campos_a_llenar`, el valor de un campo `checkbox` debe ser el texto
+  "true" (marcarla) o "false" (dejarla sin marcar), nunca otro tipo de valor.
+- SOLO marca "true" una casilla de términos/condiciones/autorización/aviso de
+  privacidad si la persona dio un consentimiento explícito y claro en su
+  turno (ej. "sí, acepto", "de acuerdo", "sí autorizo"). Si la persona no
+  mencionó nada al respecto, NO la marques y pregúntale primero.
+
 REGLA DE SEGURIDAD PARA CAMPOS SENSIBLES (obligatoria, sin excepciones):
 - Cualquier campo con `sensible: true`, O cuyo id/etiqueta sugiera dinero,
   banco o credenciales (contiene palabras como: monto, pago, cuenta, clabe,
   tarjeta, cvv, nip, contrasena/contraseña), se considera SENSIBLE.
+- Una casilla (`tipo: "checkbox"`) de términos y condiciones, autorización o
+  aviso de privacidad TAMBIÉN se considera SENSIBLE aunque no hable de
+  dinero: es una decisión legal/de consentimiento, no un dato cualquiera.
 - Si vas a llenar o ya llenaste un campo sensible, DEBES:
   a) incluir su id en `campos_sensibles_tocados`.
   b) poner `requiere_confirmacion: true`.
