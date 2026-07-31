@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pago de tu recibo de luz — Simulador de demostración (Compa Digital)</title>
+<meta name="description" content="Mockup de demostración inspirado en un portal de pago de luz, creado para el hackathon Build with Gemma. No es un sitio oficial.">
+<link rel="stylesheet" href="shared-demo.css">
+</head>
+<body class="theme-cfe">
+
+  <p class="demo-banner">
+    <strong>Aviso:</strong> Este es un simulador de demostración para un hackathon. No es un sitio oficial de la CFE.
+  </p>
+
+  <header class="site-header">
+    <div class="header-inner">
+      <span class="brand-mark" aria-hidden="true">CFE</span>
+      <div class="brand-text">
+        <h1>Comisión Federal de Electricidad (simulado)</h1>
+        <p>Portal de pago de recibo de luz — mockup de demostración</p>
+      </div>
+      <span class="mock-tag">DEMO · no oficial</span>
+    </div>
+  </header>
+
+  <main class="page-main">
+    <p class="breadcrumb">Inicio &gt; Pagos y servicios &gt; Pago de tu recibo de luz</p>
+
+    <section class="card">
+      <h2>Pago de tu recibo de luz</h2>
+      <p class="intro">Captura los datos de tu servicio para consultar y pagar tu recibo. Todos los campos son parte de una demostración y no envían información a ningún servidor real.</p>
+
+      <form id="form-cfe" autocomplete="off">
+
+        <div class="form-field">
+          <label for="nombre_titular">Titular del servicio</label>
+          <input
+            type="text"
+            id="nombre_titular"
+            name="nombre_titular"
+            placeholder="Ej. María González Pérez"
+            aria-describedby="hint_nombre_titular">
+          <span id="hint_nombre_titular" class="field-hint">Escribe el nombre completo tal como aparece en el recibo.</span>
+        </div>
+
+        <div class="form-field">
+          <label for="numero_servicio">Número de servicio</label>
+          <input
+            type="text"
+            inputmode="numeric"
+            id="numero_servicio"
+            name="numero_servicio"
+            placeholder="Ej. 123456789012"
+            aria-describedby="hint_numero_servicio">
+          <span id="hint_numero_servicio" class="field-hint">Lo encuentras en la parte superior de tu recibo de luz.</span>
+        </div>
+
+        <div class="form-field">
+          <label for="correo_electronico">Correo electrónico</label>
+          <input
+            type="email"
+            id="correo_electronico"
+            name="correo_electronico"
+            placeholder="Ej. nombre@correo.com"
+            aria-describedby="hint_correo_electronico">
+          <span id="hint_correo_electronico" class="field-hint">Te enviaremos tu comprobante de pago aquí (simulado).</span>
+        </div>
+
+        <div class="form-field is-sensible">
+          <label for="monto_pago">
+            <span aria-hidden="true">&#128274;</span>
+            Monto a pagar (MXN)
+            <span class="sensible-badge">Dato sensible</span>
+          </label>
+          <input
+            type="number"
+            id="monto_pago"
+            name="monto_pago"
+            min="0"
+            step="0.01"
+            placeholder="Ej. 850.00"
+            data-sensible="true"
+            aria-describedby="hint_monto_pago">
+          <span id="hint_monto_pago" class="field-hint">Este campo involucra dinero: confírmalo cuidadosamente antes de pagar.</span>
+        </div>
+
+        <button type="button" id="btn-pagar" class="btn btn-primary">
+          Pagar
+        </button>
+
+        <p id="pago-exitoso" class="success-banner" role="status">
+          Datos listos para pago (simulado). En una versión real, aquí se procesaría tu pago de forma segura.
+        </p>
+      </form>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <p>Compa Digital — mockup de demostración para el hackathon "Build with Gemma" (GDG CDMX). No representa a la CFE ni a ninguna institución oficial.</p>
+  </footer>
+
+  <script>
+    (function () {
+      var btn = document.getElementById('btn-pagar');
+      var banner = document.getElementById('pago-exitoso');
+      if (btn && banner) {
+        btn.addEventListener('click', function () {
+          banner.classList.add('is-visible');
+          btn.classList.add('is-active');
+        });
+      }
+    })();
+  </script>
+</body>
+</html>

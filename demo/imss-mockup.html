@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Solicitar cita médica — Simulador de demostración (Compa Digital)</title>
+<meta name="description" content="Mockup de demostración inspirado en un portal de citas médicas, creado para el hackathon Build with Gemma. No es un sitio oficial.">
+<link rel="stylesheet" href="shared-demo.css">
+</head>
+<body class="theme-imss">
+
+  <p class="demo-banner">
+    <strong>Aviso:</strong> Este es un simulador de demostración para un hackathon. No es un sitio oficial del IMSS.
+  </p>
+
+  <header class="site-header">
+    <div class="header-inner">
+      <span class="brand-mark" aria-hidden="true">IMSS</span>
+      <div class="brand-text">
+        <h1>Instituto Mexicano del Seguro Social (simulado)</h1>
+        <p>Portal de solicitud de citas médicas — mockup de demostración</p>
+      </div>
+      <span class="mock-tag">DEMO · no oficial</span>
+    </div>
+  </header>
+
+  <main class="page-main">
+    <p class="breadcrumb">Inicio &gt; Servicios digitales &gt; Solicitar cita médica</p>
+
+    <section class="card">
+      <h2>Solicitar cita médica</h2>
+      <p class="intro">Completa tus datos para solicitar una cita en tu unidad médica. Todos los campos son parte de una demostración y no envían información a ningún servidor real.</p>
+
+      <form id="form-imss" autocomplete="off">
+
+        <div class="form-field">
+          <label for="nombre_paciente">Nombre completo</label>
+          <input
+            type="text"
+            id="nombre_paciente"
+            name="nombre_paciente"
+            placeholder="Ej. Juan Hernández López"
+            aria-describedby="hint_nombre_paciente">
+          <span id="hint_nombre_paciente" class="field-hint">Escribe tu nombre tal como aparece en tu identificación oficial.</span>
+        </div>
+
+        <div class="form-field">
+          <label for="curp">CURP</label>
+          <input
+            type="text"
+            id="curp"
+            name="curp"
+            maxlength="18"
+            placeholder="Ej. HELJ850312HDFRPN01"
+            aria-describedby="hint_curp">
+          <span id="hint_curp" class="field-hint">Clave Única de Registro de Población, 18 caracteres.</span>
+        </div>
+
+        <div class="form-field">
+          <label for="unidad_medica">Unidad médica más cercana</label>
+          <select id="unidad_medica" name="unidad_medica" aria-describedby="hint_unidad_medica">
+            <option value="" selected>Selecciona una unidad médica</option>
+            <option value="uma_1">UMF 20 — Iztapalapa</option>
+            <option value="uma_2">UMF 28 — Coyoacán</option>
+            <option value="uma_3">UMF 31 — Gustavo A. Madero</option>
+            <option value="uma_4">UMF 8 — Álvaro Obregón</option>
+            <option value="uma_5">Hospital General de Zona 27 — Cuauhtémoc</option>
+            <option value="uma_6">UMF 15 — Benito Juárez</option>
+          </select>
+          <span id="hint_unidad_medica" class="field-hint">Elige la clínica u hospital donde deseas ser atendido.</span>
+        </div>
+
+        <div class="form-field">
+          <label for="motivo_consulta">Motivo de la consulta</label>
+          <textarea
+            id="motivo_consulta"
+            name="motivo_consulta"
+            placeholder="Ej. Dolor de espalda desde hace una semana"
+            aria-describedby="hint_motivo_consulta"></textarea>
+          <span id="hint_motivo_consulta" class="field-hint">Describe brevemente el motivo de tu consulta con tus propias palabras.</span>
+        </div>
+
+        <button type="button" id="btn-solicitar" class="btn btn-primary">
+          Solicitar cita
+        </button>
+
+        <p id="cita-exitosa" class="success-banner" role="status">
+          Solicitud lista (simulada). En una versión real, aquí se confirmaría tu cita médica.
+        </p>
+      </form>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <p>Compa Digital — mockup de demostración para el hackathon "Build with Gemma" (GDG CDMX). No representa al IMSS ni a ninguna institución oficial.</p>
+  </footer>
+
+  <script>
+    (function () {
+      var btn = document.getElementById('btn-solicitar');
+      var banner = document.getElementById('cita-exitosa');
+      if (btn && banner) {
+        btn.addEventListener('click', function () {
+          banner.classList.add('is-visible');
+          btn.classList.add('is-active');
+        });
+      }
+    })();
+  </script>
+</body>
+</html>

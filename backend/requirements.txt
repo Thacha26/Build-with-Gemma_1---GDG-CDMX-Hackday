@@ -1,0 +1,15 @@
+# Backend "Compa Digital" - dependencias base (modo recomendado: ollama)
+fastapi
+uvicorn[standard]
+pydantic
+requests
+python-dotenv
+
+# --- Extras opcionales para GEMMA_BACKEND=transformers (ej. Colab con GPU) ---
+# Descomentar e instalar solo si vas a correr el backend de transformers en
+# vez de Ollama. En Colab normalmente ya vienen torch/transformers, pero se
+# listan aqui para que la instalacion sea reproducible en otro entorno.
+# transformers
+# torch
+# accelerate
+# kagglehub

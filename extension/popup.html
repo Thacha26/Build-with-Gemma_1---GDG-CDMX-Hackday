@@ -1,0 +1,196 @@
+<!doctype html>
+<html lang="es-MX">
+<head>
+<meta charset="utf-8" />
+<title>Compa Digital - Configuración</title>
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<style>
+  :root {
+    color-scheme: light dark;
+  }
+
+  * {
+    box-sizing: border-box;
+  }
+
+  body {
+    width: 320px;
+    margin: 0;
+    padding: 16px;
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    background: #ffffff;
+    color: #111111;
+  }
+
+  h1 {
+    font-size: 17px;
+    margin: 0 0 4px;
+  }
+
+  p.subtitulo {
+    font-size: 12px;
+    color: #555555;
+    margin: 0 0 16px;
+  }
+
+  label {
+    display: block;
+    font-size: 13px;
+    font-weight: 600;
+    margin-top: 12px;
+    margin-bottom: 4px;
+  }
+
+  input[type="text"],
+  select {
+    width: 100%;
+    padding: 8px;
+    font-size: 14px;
+    border-radius: 8px;
+    border: 1px solid #bbbbbb;
+    background: #ffffff;
+    color: #111111;
+  }
+
+  button {
+    font-size: 14px;
+    border-radius: 8px;
+    border: none;
+    padding: 10px 12px;
+    cursor: pointer;
+    font-weight: 600;
+  }
+
+  button:focus-visible,
+  input:focus-visible,
+  select:focus-visible {
+    outline: 3px solid #ffd400;
+    outline-offset: 2px;
+  }
+
+  #guardar {
+    margin-top: 14px;
+    width: 100%;
+    background: #0b5fff;
+    color: #ffffff;
+  }
+
+  #guardar:hover {
+    background: #094ecf;
+  }
+
+  #estado-guardado {
+    font-size: 12px;
+    color: #0b8f3a;
+    min-height: 16px;
+    margin-top: 6px;
+  }
+
+  fieldset {
+    margin-top: 16px;
+    border: 1px solid #dddddd;
+    border-radius: 8px;
+    padding: 10px 12px;
+  }
+
+  legend {
+    font-size: 13px;
+    font-weight: 600;
+    padding: 0 4px;
+  }
+
+  #perfil-lista {
+    font-size: 13px;
+    margin: 6px 0;
+    padding-left: 18px;
+  }
+
+  #perfil-lista li {
+    margin-bottom: 2px;
+  }
+
+  #perfil-vacio {
+    font-size: 12px;
+    color: #666666;
+    margin: 4px 0;
+  }
+
+  #borrar-datos {
+    width: 100%;
+    background: #d1002a;
+    color: #ffffff;
+    margin-top: 8px;
+  }
+
+  #borrar-datos:hover {
+    background: #a5001f;
+  }
+
+  .aviso-privacidad {
+    font-size: 11px;
+    color: #555555;
+    line-height: 1.4;
+    margin-top: 16px;
+    padding-top: 10px;
+    border-top: 1px solid #e2e2e2;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    body {
+      background: #1e1e1e;
+      color: #f2f2f2;
+    }
+    p.subtitulo,
+    .aviso-privacidad,
+    #perfil-vacio {
+      color: #b8b8b8;
+    }
+    input[type="text"],
+    select {
+      background: #2b2b2b;
+      color: #f2f2f2;
+      border-color: #4a4a4a;
+    }
+    fieldset {
+      border-color: #3a3a3a;
+    }
+    .aviso-privacidad {
+      border-top-color: #3a3a3a;
+    }
+  }
+</style>
+</head>
+<body>
+  <h1>Compa Digital</h1>
+  <p class="subtitulo">Configura tu asistente de voz para trámites.</p>
+
+  <label for="api-url">Dirección del servidor (API_URL)</label>
+  <input type="text" id="api-url" placeholder="http://localhost:8000" autocomplete="off" />
+
+  <label for="nivel-explicacion">Nivel de explicación</label>
+  <select id="nivel-explicacion">
+    <option value="simple">Simple</option>
+    <option value="estandar">Estándar</option>
+    <option value="detallado">Detallado</option>
+  </select>
+
+  <button id="guardar" type="button">Guardar configuración</button>
+  <div id="estado-guardado" role="status" aria-live="polite"></div>
+
+  <fieldset>
+    <legend>Tus datos guardados en este dispositivo</legend>
+    <ul id="perfil-lista"></ul>
+    <p id="perfil-vacio">No tienes datos guardados todavía.</p>
+    <button id="borrar-datos" type="button">Borrar mis datos</button>
+  </fieldset>
+
+  <p class="aviso-privacidad">
+    Compa Digital nunca envía tus datos bancarios ni de pago a ningún lado.
+    Solo se envía lo que dices en voz alta a tu propio servidor configurado arriba,
+    y tus datos personales se guardan cifrados únicamente en este dispositivo.
+  </p>
+
+  <script src="lib/storage.js"></script>
+  <script src="popup.js"></script>
+</body>
+</html>

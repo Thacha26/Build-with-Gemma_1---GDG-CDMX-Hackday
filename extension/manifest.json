@@ -1,0 +1,29 @@
+{
+  "manifest_version": 3,
+  "name": "Compa Digital - Trámites por Voz",
+  "description": "Asistente de voz accesible con IA (Gemma) para llenar trámites gubernamentales hablando en español mexicano coloquial. Pensado para personas mayores, con baja alfabetización digital o visual, que usan portales como CFE, SAT o IMSS.",
+  "version": "1.0.0",
+  "permissions": ["activeTab", "scripting", "storage"],
+  "host_permissions": ["<all_urls>"],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "action": {
+    "default_popup": "popup.html"
+  },
+  "content_scripts": [
+    {
+      "matches": ["<all_urls>"],
+      "js": ["lib/storage.js", "lib/dom-scanner.js", "lib/voice.js", "content.js"],
+      "css": ["styles.css"]
+    }
+  ],
+  "commands": {
+    "toggle-microphone": {
+      "suggested_key": {
+        "default": "Alt+Shift+C"
+      },
+      "description": "Activar o pausar el micrófono de Compa Digital"
+    }
+  }
+}
