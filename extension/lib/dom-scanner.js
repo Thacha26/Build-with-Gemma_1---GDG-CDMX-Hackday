@@ -106,6 +106,10 @@
   }
 
   function esSensible(el, etiqueta) {
+    // Una página puede marcar explícitamente un campo como sensible
+    // (data-sensible="true"); eso siempre gana sobre la heurística de palabras.
+    if (el.getAttribute('data-sensible') === 'true') return true;
+
     const candidatos = [
       el.id, el.name, el.getAttribute('placeholder'), etiqueta,
       el.getAttribute('autocomplete'),

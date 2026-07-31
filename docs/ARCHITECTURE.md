@@ -117,11 +117,11 @@ Dos portales de gobierno estáticos (pago de recibo CFE, cita IMSS) servidos loc
   },
   "perfil_usuario": { "nombre": "Carmelita Ruiz", "curp": "..." },
   "nivel_explicacion": "simple",
-  "modo": "normal"
+  "modo": "formulario"
 }
 ```
 
-`modo` es `"normal"` para un turno de conversación regular, o `"confirmacion"` cuando `texto_usuario` es la respuesta de la persona a una pregunta de confirmación pendiente (ver máquina de estados).
+`modo` es `"formulario"` para un turno de conversación regular, o `"confirmacion"` cuando `texto_usuario` es la respuesta de la persona a una pregunta de confirmación pendiente (ver máquina de estados).
 
 ### Response
 
@@ -164,7 +164,7 @@ stateDiagram-v2
     processing --> confirming_sensitive_action: requiere_confirmacion = true
     processing --> filled: no faltan campos y no hay campos sensibles nuevos
 
-    asking_for_missing_field --> listening: la persona responde (nuevo turno, modo=normal)
+    asking_for_missing_field --> listening: la persona responde (nuevo turno, modo=formulario)
 
     confirming_sensitive_action --> listening: modo=confirmacion, respuesta NO es afirmación clara\n(listo_para_enviar sigue en false)
     confirming_sensitive_action --> filled: modo=confirmacion, respuesta ES afirmación clara\n(listo_para_enviar puede ser true)
