@@ -156,19 +156,19 @@
   `;
 
   function crearUI() {
-    const existente = document.getElementById('compa-digital-host');
+    const existente = document.getElementById('tramite-hablado-host');
     if (existente && existente.shadowRoot) {
       return leerReferencias(existente.shadowRoot);
     }
 
     const host = document.createElement('div');
-    host.id = 'compa-digital-host';
+    host.id = 'tramite-hablado-host';
     // Se inserta como PRIMER hijo de <body> (no al final) a propósito: para
     // alguien que navega con Tab o con un lector de pantalla propio (NVDA,
     // JAWS, ChromeVox), el orden del DOM es el orden en que se puede llegar
     // a las cosas. Si el botón quedara al final, habría que tabular por
     // TODA la página real (que puede tener decenas de campos y enlaces)
-    // antes de siquiera saber que Compa Digital existe. Al ir primero, es
+    // antes de siquiera saber que Trámite Hablado existe. Al ir primero, es
     // literalmente lo primero que se puede alcanzar con un solo Tab al
     // entrar a cualquier página. `position: fixed` no depende del lugar en
     // el DOM, así que esto no cambia dónde se ve el botón en pantalla.
@@ -187,7 +187,7 @@
     const panel = document.createElement('div');
     panel.id = 'panel';
     panel.setAttribute('role', 'region');
-    panel.setAttribute('aria-label', 'Compa Digital, asistente de voz para trámites');
+    panel.setAttribute('aria-label', 'Trámite Hablado, asistente de voz para trámites');
 
     // Región separada, aria-live="assertive": a diferencia de "estado"
     // (que es "polite" y va cambiando con cada paso de la conversación),
@@ -203,7 +203,7 @@
     const estado = document.createElement('div');
     estado.id = 'estado';
     estado.setAttribute('aria-live', 'polite');
-    estado.textContent = 'Compa Digital listo. Toque el micrófono o use Alt+Shift+C.';
+    estado.textContent = 'Trámite Hablado listo. Toque el micrófono o use Alt+Shift+C.';
 
     const transcripcion = document.createElement('div');
     transcripcion.id = 'transcripcion';
@@ -237,7 +237,7 @@
     const boton = document.createElement('button');
     boton.id = 'boton';
     boton.type = 'button';
-    boton.setAttribute('aria-label', 'Activar Compa Digital, asistente de voz para trámites');
+    boton.setAttribute('aria-label', 'Activar Trámite Hablado, asistente de voz para trámites');
     boton.innerHTML = '<span aria-hidden="true">🎙️</span>';
 
     // El botón va ANTES que el panel en el propio shadow root también, para
@@ -260,6 +260,6 @@
     };
   }
 
-  global.CompaDigital = global.CompaDigital || {};
-  global.CompaDigital.shadowUI = { crearUI };
+  global.TramiteHablado = global.TramiteHablado || {};
+  global.TramiteHablado.shadowUI = { crearUI };
 })(typeof window !== 'undefined' ? window : globalThis);

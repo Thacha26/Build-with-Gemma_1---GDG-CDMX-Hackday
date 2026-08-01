@@ -9,7 +9,7 @@ chrome.commands.onCommand.addListener(async (command) => {
   const [tabActiva] = await chrome.tabs.query({ active: true, currentWindow: true });
   if (!tabActiva || !tabActiva.id) return;
 
-  chrome.tabs.sendMessage(tabActiva.id, { tipo: 'compa-digital-alternar-microfono' }).catch(() => {
+  chrome.tabs.sendMessage(tabActiva.id, { tipo: 'tramite-hablado-alternar-microfono' }).catch(() => {
     // La pestaña activa puede no tener el content script inyectado (p. ej. chrome://) - se ignora.
   });
 });

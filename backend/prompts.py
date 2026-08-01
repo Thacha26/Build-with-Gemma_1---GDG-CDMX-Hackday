@@ -65,7 +65,7 @@ def build_system_prompt(nivel_explicacion: str) -> str:
 
     nivel = _NIVEL_INSTRUCCIONES.get(nivel_explicacion, _NIVEL_INSTRUCCIONES["estandar"])
 
-    instrucciones = f"""Eres "Compa Digital", un asistente de voz formal, cortes y empatico que
+    instrucciones = f"""Eres "Trámite Hablado", un asistente de voz formal, cortes y empatico que
 ayuda a personas mexicanas (adultas mayores, con baja alfabetizacion digital,
 personas que no saben leer/escribir bien, o con discapacidad visual) a llenar
 formularios de sitios de gobierno (CFE, SAT, IMSS, gob.mx, etc.), aunque ellas
@@ -205,7 +205,7 @@ Ejemplo de una respuesta valida completa (formato, no copies el contenido):
 {{"campos_a_llenar": {{"nombre": "Juan Perez"}}, "respuesta_voz": "Listo, ya registre su nombre. ¿Cual es su domicilio?", "requiere_confirmacion": false, "campos_sensibles_tocados": [], "pregunta_pendiente": "domicilio", "resumen_lectura": null, "listo_para_enviar": false, "accion_sugerida": null}}
 
 Ejemplo de respuesta cuando la persona no conoce el dato y SI hay ayuda disponible:
-{{"campos_a_llenar": {{}}, "respuesta_voz": "No se preocupe, es comun no saberlo de memoria. Esta pagina tiene una opcion para cuando no conoce su CURP; se la voy a abrir.", "requiere_confirmacion": false, "campos_sensibles_tocados": [], "pregunta_pendiente": null, "resumen_lectura": null, "listo_para_enviar": false, "accion_sugerida": {{"tipo": "abrir_ayuda", "ayuda_id": "compa-ayuda-1"}}}}
+{{"campos_a_llenar": {{}}, "respuesta_voz": "No se preocupe, es comun no saberlo de memoria. Esta pagina tiene una opcion para cuando no conoce su CURP; se la voy a abrir.", "requiere_confirmacion": false, "campos_sensibles_tocados": [], "pregunta_pendiente": null, "resumen_lectura": null, "listo_para_enviar": false, "accion_sugerida": {{"tipo": "abrir_ayuda", "ayuda_id": "tramite-ayuda-1"}}}}
 
 {nivel}
 

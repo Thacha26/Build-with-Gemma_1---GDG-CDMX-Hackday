@@ -1,4 +1,4 @@
-"""Backend de "Compa Digital": traductor coloquial-a-tramite con Gemma 4.
+"""Backend de "Trámite Hablado": traductor coloquial-a-tramite con Gemma 4.
 
 Expone tres endpoints consumidos por la extension de Chrome:
   - GET  /salud             -> estado del backend y modelo cargado.
@@ -46,7 +46,7 @@ logging.basicConfig(
     level=logging.INFO,
     format="%(asctime)s [%(levelname)s] %(name)s: %(message)s",
 )
-logger = logging.getLogger("compa_digital")
+logger = logging.getLogger("tramite_hablado")
 
 # ---------------------------------------------------------------------------
 # Configuracion via entorno
@@ -429,7 +429,7 @@ def _construir_respuesta_desde_json(bruto: dict[str, Any]) -> ProcesarTramiteRes
 # App FastAPI
 # ---------------------------------------------------------------------------
 
-app = FastAPI(title="Compa Digital - Backend Gemma")
+app = FastAPI(title="Trámite Hablado - Backend Gemma")
 
 app.add_middleware(
     CORSMiddleware,

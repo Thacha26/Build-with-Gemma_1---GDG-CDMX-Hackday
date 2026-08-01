@@ -1,4 +1,4 @@
-# Backend "Compa Digital" - dependencias base (modo recomendado: ollama)
+# Backend "Trámite Hablado" - dependencias base (modo recomendado: ollama)
 fastapi
 uvicorn[standard]
 pydantic

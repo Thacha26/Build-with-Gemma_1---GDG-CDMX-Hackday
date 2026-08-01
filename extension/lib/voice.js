@@ -1,7 +1,7 @@
 /**
  * lib/voice.js
  * Captura de audio (para transcribir con Whisper en nuestro propio backend)
- * y sintesis de voz (TTS nativo del navegador) para Compa Digital.
+ * y sintesis de voz (TTS nativo del navegador) para Trámite Hablado.
  *
  * Por que no usar el SpeechRecognition nativo del navegador para STT: esa
  * API depende de un servicio de reconocimiento de voz de Google que no es
@@ -211,8 +211,8 @@
     }
   }
 
-  global.CompaDigital = global.CompaDigital || {};
-  global.CompaDigital.voice = {
+  global.TramiteHablado = global.TramiteHablado || {};
+  global.TramiteHablado.voice = {
     IDIOMA_DEFECTO,
     grabacionDisponible,
     iniciarGrabacion,

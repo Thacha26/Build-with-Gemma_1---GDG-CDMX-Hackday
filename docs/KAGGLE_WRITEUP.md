@@ -1,4 +1,4 @@
-# Compa Digital: un traductor de voz coloquial a trámites de gobierno, con Gemma 4 como motor de confianza
+# Trámite Hablado: un traductor de voz coloquial a trámites de gobierno, con Gemma 4 como motor de confianza
 
 > Borrador para el Kaggle Article requerido por **Build with Gemma** (GDG CDMX, jul–ago 2026), categoría **Digital Equity & Inclusion**. Límite: 1500 palabras. Este es un borrador de equipo listo para editar, no un texto final.
 
@@ -6,7 +6,7 @@
 
 Doña Carmelita tiene 68 años, vive en Iztapalapa, y cada bimestre necesita ayuda de su nieto para pagar el recibo de la CFE en línea. Sabe leer, pero el lenguaje burocrático de los formularios de gobierno —"homoclave", "número de servicio", "referencia"— y la ansiedad de no saber si un clic hará algo irreversible la excluyen de un trámite que, en teoría, ya está "digitalizado". Multipliquen a Doña Carmelita por millones de personas mexicanas adultas mayores, con baja alfabetización digital, o con discapacidad visual, y tienen un problema real de equidad digital, no solo de UX.
 
-Compa Digital es una extensión de Chrome (Manifest V3) que le permite a esa persona **hablar en su español coloquial**, con modismos regionales y frases incompletas, para llenar formularios de CFE, IMSS y, de forma generalizable, SAT y otros portales de gob.mx — sin tener que entender la jerga del formulario ni navegar una interfaz compleja.
+Trámite Hablado es una extensión de Chrome (Manifest V3) que le permite a esa persona **hablar en su español coloquial**, con modismos regionales y frases incompletas, para llenar formularios de CFE, IMSS y, de forma generalizable, SAT y otros portales de gob.mx — sin tener que entender la jerga del formulario ni navegar una interfaz compleja.
 
 ## Visión general de la solución
 
@@ -27,7 +27,7 @@ Un bot de autofill por voz ya sería útil. Diseñamos seis diferenciadores conc
 
 Gemma 4 es el único motor de decisión del sistema: no hay reglas de negocio hardcodeadas sobre qué es "correcto" para cada trámite; todo pasa por el modelo con un prompt cuidadosamente diseñado (`backend/prompts.py`).
 
-**Diseño del prompt para JSON confiable.** El system prompt define una persona ("Compa Digital": cálida, paciente, nunca condescendiente), instruye comprensión explícita de español coloquial y regional (con ejemplos: "cantón"/"jacal" = casa, "amá"/"apá" = padres, números dichos con palabras), y exige una salida **exclusivamente JSON**, sin bloques de markdown ni texto fuera de la estructura, con un ejemplo completo incluido en el prompt para anclar el formato. Esto resolvió, dentro del tiempo del hackathon, el problema más común de usar un modelo generativo como backend estructurado: texto extra antes/después del JSON que rompe el parseo.
+**Diseño del prompt para JSON confiable.** El system prompt define una persona ("Trámite Hablado": cálida, paciente, nunca condescendiente), instruye comprensión explícita de español coloquial y regional (con ejemplos: "cantón"/"jacal" = casa, "amá"/"apá" = padres, números dichos con palabras), y exige una salida **exclusivamente JSON**, sin bloques de markdown ni texto fuera de la estructura, con un ejemplo completo incluido en el prompt para anclar el formato. Esto resolvió, dentro del tiempo del hackathon, el problema más común de usar un modelo generativo como backend estructurado: texto extra antes/después del JSON que rompe el parseo.
 
 **La compuerta de confirmación depende de que Gemma clasifique bien lo sensible.** El prompt define explícitamente qué cuenta como sensible (campo marcado `sensible: true` por el escáner de DOM, o cuyo id/etiqueta contenga palabras como monto, pago, cuenta, clabe, tarjeta, cvv, nip, contraseña) y obliga, sin excepción, a que cualquier turno que toque uno de esos campos incluya `requiere_confirmacion: true`, un `resumen_lectura` completo, y `listo_para_enviar: false` — nunca `true` en el mismo turno en que el campo sensible se llenó por primera vez. En el turno de confirmación (`modo: "confirmacion"`), el prompt es deliberadamente estricto: solo cuenta como "sí" un conjunto cerrado de expresiones claras ("sí", "confirmo", "correcto", "autorizo"); cualquier otra cosa —duda, silencio, "no sé"— se trata como no confirmado. Esta doble capa (heurística de DOM + clasificación del modelo) es la pieza de seguridad más importante del proyecto, y depende enteramente de que Gemma 4 siga instrucciones de forma consistente turno tras turno.
 

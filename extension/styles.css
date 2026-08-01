@@ -1,10 +1,10 @@
-/* Compa Digital - estilo aplicado al botón de envío/pago REAL de la página
+/* Trámite Hablado - estilo aplicado al botón de envío/pago REAL de la página
    del trámite, cuando se resalta tras una confirmación por voz.
    Vive aquí (DOM normal de la página) a propósito: apunta a un elemento
    del sitio, no a la UI de la extensión (que vive aislada en un Shadow DOM,
    ver lib/shadow-ui.js, precisamente para no heredar ni chocar con el CSS
    del sitio real donde se inyecta). */
-.compa-digital-boton-resaltado {
+.tramite-hablado-boton-resaltado {
   outline: 4px solid #ffd400 !important;
   outline-offset: 3px !important;
   box-shadow: 0 0 0 6px rgba(255, 212, 0, 0.45) !important;

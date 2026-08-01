@@ -162,7 +162,7 @@
   function idEstable(el, indice) {
     if (el.id) return el.id;
     if (el.name) return el.name;
-    return `compa-campo-${indice}`;
+    return `tramite-campo-${indice}`;
   }
 
   function elementoVisible(el) {
@@ -213,10 +213,10 @@
   // eso primero se reutiliza el id ya asignado antes, si existe.
   function idEstableAyuda(el) {
     if (el.id) return el.id;
-    const idPrevio = el.getAttribute('data-compa-ayuda-id');
+    const idPrevio = el.getAttribute('data-tramite-ayuda-id');
     if (idPrevio) return idPrevio;
     _contadorAyuda += 1;
-    return `compa-ayuda-${_contadorAyuda}`;
+    return `tramite-ayuda-${_contadorAyuda}`;
   }
 
   function escanearCampos() {
@@ -226,7 +226,7 @@
       const etiqueta = resolverEtiqueta(el);
       const id = idEstable(el, indice);
       if (!el.id && !el.name) {
-        el.setAttribute('data-compa-id', id);
+        el.setAttribute('data-tramite-id', id);
       }
       const tipo = mapearTipo(el);
 
@@ -235,7 +235,7 @@
       if (elementoAyuda) {
         const idAyuda = idEstableAyuda(elementoAyuda);
         if (!elementoAyuda.id) {
-          elementoAyuda.setAttribute('data-compa-ayuda-id', idAyuda);
+          elementoAyuda.setAttribute('data-tramite-ayuda-id', idAyuda);
         }
         ayudaDisponible = {
           texto: (elementoAyuda.textContent || '').trim().replace(/\s+/g, ' ').slice(0, 120),
@@ -260,7 +260,7 @@
     return (
       document.getElementById(id) ||
       document.getElementsByName(id)[0] ||
-      document.querySelector(`[data-compa-id="${CSS.escape(id)}"]`) ||
+      document.querySelector(`[data-tramite-id="${CSS.escape(id)}"]`) ||
       null
     );
   }
@@ -268,7 +268,7 @@
   function buscarElementoAyudaPorId(id) {
     return (
       document.getElementById(id) ||
-      document.querySelector(`[data-compa-ayuda-id="${CSS.escape(id)}"]`) ||
+      document.querySelector(`[data-tramite-ayuda-id="${CSS.escape(id)}"]`) ||
       null
     );
   }
@@ -377,8 +377,8 @@
     return partes.join(' ');
   }
 
-  global.CompaDigital = global.CompaDigital || {};
-  global.CompaDigital.domScanner = {
+  global.TramiteHablado = global.TramiteHablado || {};
+  global.TramiteHablado.domScanner = {
     escanearCampos,
     buscarElementoPorId,
     buscarElementoAyudaPorId,

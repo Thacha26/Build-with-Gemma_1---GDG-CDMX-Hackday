@@ -1,6 +1,6 @@
 /**
  * content.js
- * Orchestrator for Compa Digital: injects the floating UI, runs the
+ * Orchestrator for Trámite Hablado: injects the floating UI, runs the
  * voice conversation state machine, talks to the Gemma backend, and
  * fills the page's form fields.
  *
@@ -18,9 +18,9 @@
  *        -> idle (on error, after friendly fallback)
  */
 (function () {
-  const { domScanner, voice, storage, shadowUI } = window.CompaDigital || {};
+  const { domScanner, voice, storage, shadowUI } = window.TramiteHablado || {};
   if (!domScanner || !voice || !storage || !shadowUI) {
-    console.error('[CompaDigital] Módulos base no cargados; content.js no puede iniciar.');
+    console.error('[TramiteHablado] Módulos base no cargados; content.js no puede iniciar.');
     return;
   }
 
@@ -180,7 +180,7 @@
   function finalizarConversacion(mensaje) {
     voice.cancelarGrabacion();
     voice.detenerHabla();
-    actualizarEstadoVisual('idle', mensaje || 'Compa Digital en espera.');
+    actualizarEstadoVisual('idle', mensaje || 'Trámite Hablado en espera.');
     mostrarTranscripcion('');
   }
 
@@ -198,7 +198,7 @@
           voice.hablar(mensajeMic);
           return;
         }
-        console.error('[CompaDigital] Error al iniciar grabación', info);
+        console.error('[TramiteHablado] Error al iniciar grabación', info);
         actualizarEstadoVisual('idle', MENSAJE_ERROR_RED);
         voice.hablar(MENSAJE_ERROR_RED, { onend: () => actualizarEstadoVisual('idle', 'Toque el micrófono para reintentar.') });
       },
@@ -248,7 +248,7 @@
       mostrarTranscripcion(transcripcion);
       await procesarTurno(transcripcion);
     } catch (error) {
-      console.error('[CompaDigital] Error al transcribir audio', error);
+      console.error('[TramiteHablado] Error al transcribir audio', error);
       const mensaje = error && error.name === 'AbortError' ? MENSAJE_TIEMPO_AGOTADO : MENSAJE_ERROR_TRANSCRIPCION;
       actualizarEstadoVisual('idle', mensaje);
       voice.hablar(mensaje, {
@@ -299,7 +299,7 @@
       const datos = await respuesta.json();
       manejarRespuestaBackend(datos, textoUsuario);
     } catch (error) {
-      console.error('[CompaDigital] Error al contactar backend', error);
+      console.error('[TramiteHablado] Error al contactar backend', error);
       const mensaje = error && error.name === 'AbortError' ? MENSAJE_TIEMPO_AGOTADO : MENSAJE_ERROR_RED;
       actualizarEstadoVisual('idle', mensaje);
       voice.hablar(mensaje, {
@@ -315,7 +315,7 @@
     for (const [id, valor] of Object.entries(camposALlenar)) {
       const elemento = domScanner.buscarElementoPorId(id);
       if (!elemento) {
-        console.warn(`[CompaDigital] No se encontró el campo "${id}" para llenar.`);
+        console.warn(`[TramiteHablado] No se encontró el campo "${id}" para llenar.`);
         continue;
       }
       // Las casillas (términos y condiciones, autorizaciones) no tienen
@@ -344,7 +344,7 @@
 
     const texto = `${elemento.textContent || ''} ${elemento.value || ''} ${elemento.getAttribute('aria-label') || ''}`;
     if (PATRON_PELIGROSO_CLIC.test(texto)) {
-      console.warn('[CompaDigital] Se bloqueó un clic de ayuda por parecer una acción de envío/pago.', elemento);
+      console.warn('[TramiteHablado] Se bloqueó un clic de ayuda por parecer una acción de envío/pago.', elemento);
       return false;
     }
 
@@ -364,9 +364,9 @@
 
     if (boton) {
       if (botonEnvioResaltado && botonEnvioResaltado !== boton) {
-        botonEnvioResaltado.classList.remove('compa-digital-boton-resaltado');
+        botonEnvioResaltado.classList.remove('tramite-hablado-boton-resaltado');
       }
-      boton.classList.add('compa-digital-boton-resaltado');
+      boton.classList.add('tramite-hablado-boton-resaltado');
       boton.scrollIntoView({ behavior: 'smooth', block: 'center' });
       botonEnvioResaltado = boton;
     }
@@ -383,7 +383,7 @@
       : 'Usted confirmó, pero no encontré el botón para enviar en la página. Búsquelo y dele clic usted mismo cuando esté listo.';
     actualizarEstadoVisual('listo', mensaje);
     voice.hablar(mensaje, {
-      onend: () => finalizarConversacion('Compa Digital en espera.'),
+      onend: () => finalizarConversacion('Trámite Hablado en espera.'),
     });
   }
 
@@ -473,7 +473,7 @@
     if (listoParaEnviar) {
       modoConversacion = 'formulario';
       actualizarEstadoVisual('listo', respuestaVoz || 'Todo listo.');
-      hablarYContinuar(respuestaVoz || 'Ya está todo listo.', () => finalizarConversacion('Compa Digital en espera.'));
+      hablarYContinuar(respuestaVoz || 'Ya está todo listo.', () => finalizarConversacion('Trámite Hablado en espera.'));
       return;
     }
 
@@ -485,7 +485,7 @@
   // --- Anuncio automático al cargar la página ------------------------------
   //
   // Sin esto, una persona ciega o analfabeta que entra a una página no
-  // tiene NINGUNA forma de enterarse de que Compa Digital existe: no puede
+  // tiene NINGUNA forma de enterarse de que Trámite Hablado existe: no puede
   // ver el botón, y nada le dice que está ahí ni cómo usarlo. Este anuncio
   // es proactivo (no espera que la persona haga nada primero) y usa DOS
   // canales a la vez, porque no sabemos cuál tiene disponible cada quien:
@@ -495,7 +495,7 @@
   //      pantalla pero tampoco pueda leer.
   async function anunciarDisponibilidad() {
     const mensaje =
-      'Compa Digital disponible. Toque el micrófono, escriba, o presione ' +
+      'Trámite Hablado disponible. Toque el micrófono, escriba, o presione ' +
       'Alt, Mayúscula, C.';
 
     // Pequeña espera antes de llenar la región assertive: varios lectores
@@ -516,7 +516,7 @@
   // --- Mensajería con background.js (atajo de teclado) --------------------
 
   chrome.runtime.onMessage.addListener((mensaje) => {
-    if (mensaje && mensaje.tipo === 'compa-digital-alternar-microfono') {
+    if (mensaje && mensaje.tipo === 'tramite-hablado-alternar-microfono') {
       alternarEscucha();
     }
   });

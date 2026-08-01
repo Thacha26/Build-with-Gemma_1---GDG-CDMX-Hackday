@@ -1,4 +1,4 @@
-# Preguntas anticipadas de jueces — Compa Digital
+# Preguntas anticipadas de jueces — Trámite Hablado
 
 > Respuestas cortas, honestas y directas para el Q&A después de la demo. Build with Gemma, GDG CDMX, jul–ago 2026.
 > Alcance: este es un MVP de fin de semana de hackathon — respondemos con confianza sobre lo que sí construimos, y con la misma honestidad sobre lo que todavía es diseño y no implementación completa.
@@ -19,7 +19,7 @@ Con dos capas, no una. Primero, el escáner de DOM y el prompt de Gemma 4 marcan
 
 ### ¿Esto reemplaza al personal de las oficinas de gobierno o a los trámites presenciales?
 
-No, y no es la intención. Compa Digital es un puente hacia los canales oficiales que ya existen —CFE, IMSS, SAT—, no un sustituto de ellos ni de la asesoría humana cuando un trámite se complica de verdad. Si un caso requiere criterio humano, documentos especiales, o simplemente la persona prefiere ir en persona, este proyecto no intenta quitar esa opción ni desviar a nadie de ella. Lo que sí busca es que la barrera para usar el canal digital —cuando ya existe y ya es válido— no sea "saber leer burocracia" o "poder ver bien una pantalla", sino simplemente poder platicar en su propio español.
+No, y no es la intención. Trámite Hablado es un puente hacia los canales oficiales que ya existen —CFE, IMSS, SAT—, no un sustituto de ellos ni de la asesoría humana cuando un trámite se complica de verdad. Si un caso requiere criterio humano, documentos especiales, o simplemente la persona prefiere ir en persona, este proyecto no intenta quitar esa opción ni desviar a nadie de ella. Lo que sí busca es que la barrera para usar el canal digital —cuando ya existe y ya es válido— no sea "saber leer burocracia" o "poder ver bien una pantalla", sino simplemente poder platicar en su propio español.
 
 ### ¿Qué tan lista está esta herramienta para producción?
 

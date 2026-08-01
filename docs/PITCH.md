@@ -59,11 +59,11 @@
 
 ## [2:25–2:55] — Cierre: los tres pilares del reto
 
-> "Compa Digital ataca los tres pilares de este reto de Equidad e Inclusión Digital, con Gemma 4 como el motor: **diversidad lingüística**, porque entiende el español coloquial y regional real de México, no español de manual; **interfaces intuitivas de 'cero interfaz'**, porque para una persona con discapacidad visual o que no sabe leer bien, el modo narrador orienta a la persona hablando, antes incluso de que empiece a hablar ella; y **cerrar la brecha de habilidades en IA**, porque Doña Carmelita nunca necesita saber qué es un 'prompt' — para ella, solo está platicando con alguien que la escucha, la cuida, y no la deja cometer un error con su dinero."
+> "Trámite Hablado ataca los tres pilares de este reto de Equidad e Inclusión Digital, con Gemma 4 como el motor: **diversidad lingüística**, porque entiende el español coloquial y regional real de México, no español de manual; **interfaces intuitivas de 'cero interfaz'**, porque para una persona con discapacidad visual o que no sabe leer bien, el modo narrador orienta a la persona hablando, antes incluso de que empiece a hablar ella; y **cerrar la brecha de habilidades en IA**, porque Doña Carmelita nunca necesita saber qué es un 'prompt' — para ella, solo está platicando con alguien que la escucha, la cuida, y no la deja cometer un error con su dinero."
 
 ## [2:55–3:00] — Cierre final
 
-> "Compa Digital: para que hacer un trámite de gobierno se sienta como pedirle ayuda a alguien de confianza — no como pelear con una pantalla. Gracias."
+> "Trámite Hablado: para que hacer un trámite de gobierno se sienta como pedirle ayuda a alguien de confianza — no como pelear con una pantalla. Gracias."
 
 ---
 

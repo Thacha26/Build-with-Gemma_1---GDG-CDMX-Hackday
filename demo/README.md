@@ -1,4 +1,4 @@
-# Compa Digital — mockups de demostración
+# Trámite Hablado — mockups de demostración
 
 Esta carpeta contiene páginas HTML estáticas que **simulan** portales gubernamentales
 mexicanos (CFE e IMSS) para usarlas en la demo en vivo del hackathon "Build with Gemma"

@@ -1,6 +1,6 @@
 # Correr el backend localmente con Ollama (RECOMENDADO para el demo)
 
-Esta es la forma **recomendada** de correr el backend de "Compa Digital"
+Esta es la forma **recomendada** de correr el backend de "Trámite Hablado"
 durante el hackathon. Todo corre en tu propia laptop, no se necesita GPU,
 no se necesita internet mientras Gemma esta pensando, y ningun dato de la
 persona sale de la maquina. Esto tambien la hace mas confiable que depender

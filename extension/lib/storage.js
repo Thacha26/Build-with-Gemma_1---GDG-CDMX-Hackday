@@ -1,6 +1,6 @@
 /**
  * lib/storage.js
- * Wrapper around chrome.storage.local for Compa Digital.
+ * Wrapper around chrome.storage.local for Trámite Hablado.
  *
  * Config (apiUrl, nivelExplicacion) is stored in plain text.
  * The user profile (nombre, apellido, telefono, correo, curp) is stored
@@ -26,7 +26,7 @@
   const DEFAULT_NIVEL = 'estandar';
   // Encendido por defecto a propósito: para alguien ciego o analfabeta que
   // entra a una página por primera vez, no hay otra forma de enterarse de
-  // que Compa Digital existe si nadie se lo dice. Se puede apagar en el
+  // que Trámite Hablado existe si nadie se lo dice. Se puede apagar en el
   // popup para quien no lo necesite.
   const DEFAULT_ANUNCIO_AUTOMATICO = true;
 
@@ -133,7 +133,7 @@
       const texto = new TextDecoder().decode(descifrado);
       return JSON.parse(texto);
     } catch (error) {
-      console.error('[CompaDigital] No se pudo descifrar el perfil guardado', error);
+      console.error('[TramiteHablado] No se pudo descifrar el perfil guardado', error);
       return null;
     }
   }
@@ -177,8 +177,8 @@
     return obtenerConfig();
   }
 
-  global.CompaDigital = global.CompaDigital || {};
-  global.CompaDigital.storage = {
+  global.TramiteHablado = global.TramiteHablado || {};
+  global.TramiteHablado.storage = {
     guardarPerfil,
     obtenerPerfil,
     borrarPerfil,

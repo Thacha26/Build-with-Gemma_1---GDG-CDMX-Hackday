@@ -1,5 +1,5 @@
 (function () {
-  const { storage } = window.CompaDigital || {};
+  const { storage } = window.TramiteHablado || {};
 
   const campoApiUrl = document.getElementById('api-url');
   const campoNivel = document.getElementById('nivel-explicacion');
