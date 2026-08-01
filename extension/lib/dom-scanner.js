@@ -203,6 +203,38 @@
     return null;
   }
 
+  // Detecta las "secciones" visuales de un formulario (ej. "Datos
+  // personales", "Domicilio", "Contacto") para poder describir la página
+  // por partes y guiar la conversación sección por sección, en vez de
+  // tratar todos los campos como una sola lista plana sin estructura.
+  // Heurística simple y robusta: junta todos los encabezados (h1-h4) y
+  // <legend> de <fieldset> visibles, en orden del documento, y a cada
+  // campo se le asigna el ÚLTIMO de esos marcadores que aparece antes que
+  // él - funciona tanto con formularios armados con <fieldset>/<legend>
+  // como con los mucho más comunes en sitios reales, que solo usan
+  // encabezados sueltos para separar visualmente cada parte.
+  function recolectarMarcadoresSeccion() {
+    const elementos = Array.from(document.querySelectorAll('h1, h2, h3, h4, legend')).filter(elementoVisible);
+    return elementos
+      .map((el) => ({ el, texto: (el.textContent || '').trim().replace(/\s+/g, ' ').slice(0, 80) }))
+      .filter((marcador) => marcador.texto);
+  }
+
+  function obtenerSeccion(el, marcadores) {
+    let seccionActual = null;
+    for (const marcador of marcadores) {
+      // DOCUMENT_POSITION_PRECEDING (2): el marcador aparece ANTES que el
+      // campo en el documento. Como `marcadores` ya viene en orden, el
+      // último que cumpla esto es el más cercano/relevante para el campo.
+      const posicion = el.compareDocumentPosition(marcador.el);
+      // eslint-disable-next-line no-bitwise
+      if (posicion & Node.DOCUMENT_POSITION_PRECEDING) {
+        seccionActual = marcador.texto;
+      }
+    }
+    return seccionActual;
+  }
+
   let _contadorAyuda = 0;
 
   // Importante: escanearCampos() se llama varias veces por turno (al
@@ -221,6 +253,7 @@
 
   function escanearCampos() {
     const elementos = Array.from(document.querySelectorAll(SELECTOR_CAMPOS)).filter(elementoVisible);
+    const marcadoresSeccion = recolectarMarcadoresSeccion();
 
     return elementos.map((el, indice) => {
       const etiqueta = resolverEtiqueta(el);
@@ -252,6 +285,7 @@
         requerido: esRequerido(el),
         sensible: esSensible(el, etiqueta),
         ayuda_disponible: ayudaDisponible,
+        seccion: obtenerSeccion(el, marcadoresSeccion),
       };
     });
   }
@@ -338,6 +372,22 @@
     return resultado;
   }
 
+  // Agrupa los campos por su `seccion` (ver obtenerSeccion), conservando
+  // el orden en que cada sección aparece por primera vez.
+  function agruparPorSeccion(campos) {
+    const orden = [];
+    const grupos = new Map();
+    for (const campo of campos) {
+      const clave = campo.seccion || null;
+      if (!grupos.has(clave)) {
+        grupos.set(clave, []);
+        orden.push(clave);
+      }
+      grupos.get(clave).push(campo);
+    }
+    return orden.map((clave) => ({ nombre: clave, campos: grupos.get(clave) }));
+  }
+
   // Nota de estilo: esto se lee en voz alta en cada turno, así que se
   // mantiene deliberadamente breve y directo - frases cortas, sin relleno,
   // sin repetir información que ya se dijo en el mismo mensaje.
@@ -358,10 +408,24 @@
     const primerCampo = requeridos[0] || campos[0];
     const partes = [`"${titulo}". ${campos.length} ${campos.length === 1 ? 'campo' : 'campos'}.`];
 
-    // Con muchos obligatorios, leer la lista completa es justo el tipo de
-    // "habla mucho" que se pidió evitar - basta con ir preguntando uno a
-    // uno, que es lo que ya hace el flujo de conversación.
-    if (requeridos.length && requeridos.length <= 3) {
+    // Si el formulario tiene partes reales (ej. "Datos personales",
+    // "Domicilio"), describir por ahí es justo lo que orienta a alguien
+    // que no puede ver la pantalla: sabe que hay varias partes y cuántos
+    // datos trae cada una, antes de que se le empiece a preguntar. Si solo
+    // hay una parte (o ninguna detectada), no tiene caso anunciar
+    // "secciones" para un formulario simple - se sigue con la lista plana
+    // de antes.
+    const grupos = agruparPorSeccion(campos).filter((g) => g.nombre);
+    if (grupos.length >= 2) {
+      const resumen = grupos
+        .slice(0, 5)
+        .map((g) => `${g.nombre} (${g.campos.length})`)
+        .join(', ');
+      partes.push(`En ${grupos.length} partes: ${resumen}${grupos.length > 5 ? '…' : ''}. Vamos por partes.`);
+    } else if (requeridos.length && requeridos.length <= 3) {
+      // Con muchos obligatorios y sin secciones, leer la lista completa es
+      // justo el tipo de "habla mucho" que se pidió evitar - basta con ir
+      // preguntando uno a uno, que es lo que ya hace el flujo.
       partes.push(`Obligatorios: ${requeridos.map((c) => c.etiqueta).join(', ')}.`);
     }
 

@@ -100,6 +100,11 @@ class Campo(BaseModel):
     requerido: bool = False
     sensible: bool = False
     ayuda_disponible: Optional[AyudaDisponible] = None
+    # Nombre de la seccion/parte del formulario a la que pertenece este
+    # campo (ej. "Datos personales", "Domicilio"), detectada por el
+    # escaner via encabezados/legend cercanos. None si no se detecto
+    # ninguna (formulario simple de una sola parte).
+    seccion: Optional[str] = None
 
 
 class Pagina(BaseModel):
@@ -316,7 +321,35 @@ def _ollama_generar(prompt: str) -> str:
         "model": OLLAMA_MODEL,
         "prompt": prompt,
         "stream": False,
-        "options": {"temperature": 0.1},
+        # CRITICO: Gemma 4 trae un modo de "razonamiento" (thinking) que
+        # Ollama activa por defecto para modelos que lo soportan. Esos
+        # tokens de razonamiento salen del mismo presupuesto que
+        # num_predict pero NO aparecen en el campo "response" - con un
+        # prompt largo (el system prompt completo ronda 3000+ tokens), el
+        # modelo a veces gasta TODO el presupuesto "pensando" y nunca
+        # llega a escribir el JSON, lo que se ve identico a que el modelo
+        # no respondio nada. Lo desactivamos porque no lo necesitamos
+        # (solo queremos una extraccion de datos directa a JSON, no una
+        # cadena de razonamiento) y porque tambien hace la respuesta mas
+        # rapida al no gastar tokens en algo que se descarta.
+        "think": False,
+        "options": {
+            "temperature": 0.1,
+            # CRITICO: sin esto, Ollama usa su ventana de contexto por
+            # defecto (historicamente 2048 tokens). El system prompt por
+            # si solo ya ronda los 3000+ tokens (todas las reglas de
+            # formalidad, brevedad, secciones, ayuda, etc.), asi que sin
+            # num_ctx explicito el prompt puede llenar TODA la ventana y
+            # no dejar espacio para que el modelo genere nada - el modelo
+            # responde con una cadena vacia, que se ve identico a una
+            # falla de "no entendio nada" pero en realidad es que nunca
+            # tuvo lugar para escribir.
+            "num_ctx": 8192,
+            # Limite generoso para la respuesta JSON (nunca deberia
+            # necesitar tanto, pero evita truncar a media palabra si el
+            # resumen_lectura de un turno de confirmacion sale largo).
+            "num_predict": 512,
+        },
     }
     resp = requests.post(url, json=payload, timeout=120)
     resp.raise_for_status()
