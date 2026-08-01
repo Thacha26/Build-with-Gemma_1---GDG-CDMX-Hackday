@@ -28,6 +28,7 @@ from __future__ import annotations
 import json
 import logging
 import os
+import re
 import tempfile
 from typing import Any, Optional
 
@@ -65,10 +66,13 @@ GEMMA_MODEL_PATH = os.getenv("GEMMA_MODEL_PATH", "")
 
 PORT = int(os.getenv("PORT", "8000"))
 
-# "base" es un buen punto de partida en CPU (transcribe un audio corto en
-# 1-3 segundos con int8). Si el equipo tiene mejor CPU o GPU, pueden subir a
-# "small"/"medium" para mas precision con WHISPER_MODEL_SIZE.
-WHISPER_MODEL_SIZE = os.getenv("WHISPER_MODEL_SIZE", "base")
+# "small" da bastante mejor precision que "base" con voz acentuada/con ruido
+# de fondo (el escenario real de un tramite hablado) y en CPU con int8 sigue
+# siendo utilizable para clips cortos (unos segundos mas de latencia por
+# transcripcion, no minutos); si el equipo demuestra en una laptop muy
+# limitada que "small" se siente lento, se puede bajar a "base" o "tiny" via
+# WHISPER_MODEL_SIZE sin tocar codigo.
+WHISPER_MODEL_SIZE = os.getenv("WHISPER_MODEL_SIZE", "small")
 WHISPER_DEVICE = os.getenv("WHISPER_DEVICE", "cpu")
 WHISPER_COMPUTE_TYPE = os.getenv("WHISPER_COMPUTE_TYPE", "int8")
 WHISPER_IDIOMA = os.getenv("WHISPER_IDIOMA", "es")
@@ -164,6 +168,37 @@ def _cargar_whisper():
     return modelo
 
 
+# Firma clasica de la alucinacion por repeticion de Whisper: una frase corta
+# (1 a 6 palabras) que se repite 3 o mas veces seguidas. No es un dedup
+# general de NLP, solo atrapa ese patron especifico.
+_PATRON_REPETICION = re.compile(
+    r"\b((?:[\w]+\s+){0,5}[\w]+)\b(?:\s+\1\b){2,}",
+    re.IGNORECASE | re.UNICODE,
+)
+
+
+def _colapsar_repeticiones(texto: str) -> str:
+    """Red de seguridad (defensa en profundidad) ademas del tuning de
+    ``transcribe()``: si a pesar de todo el modelo alucino repitiendo la
+    misma frase corta 3+ veces seguidas, la colapsamos a una sola aparicion
+    y dejamos un warning en el log para poder ver que tan seguido pasa
+    durante el demo.
+    """
+
+    def _reemplazar(match: "re.Match[str]") -> str:
+        return match.group(1)
+
+    texto_colapsado, n_reemplazos = _PATRON_REPETICION.subn(_reemplazar, texto)
+    if n_reemplazos:
+        logger.warning(
+            "Se detecto y colapso una posible alucinacion por repeticion "
+            "en la transcripcion (%d ocurrencia(s)). Texto original: %r",
+            n_reemplazos,
+            texto,
+        )
+    return texto_colapsado.strip()
+
+
 def _transcribir_audio(datos_audio: bytes, sufijo: str) -> str:
     """Transcribe un clip de audio corto a texto en espanol, 100% local."""
 
@@ -180,9 +215,51 @@ def _transcribir_audio(datos_audio: bytes, sufijo: str) -> str:
             ruta_temporal,
             language=WHISPER_IDIOMA,
             vad_filter=True,
+            # Cortamos silencios de 500ms+ (el default de faster-whisper es
+            # 2000ms) para que un clip corto tipo "presiona y habla" no le
+            # mande a Whisper un tramo largo de silencio/ruido pegado a la
+            # voz real, que es justo el escenario donde mas alucina.
+            vad_parameters=dict(min_silence_duration_ms=500),
+            # LA causa mas comun de que Whisper entre en un loop repitiendo
+            # la misma frase: por defecto, cada segmento se condiciona en el
+            # texto que el propio modelo genero para el segmento anterior,
+            # asi que si ese texto ya iba mal (audio ruidoso/silencioso) el
+            # error se retroalimenta y se repite en cascada. Cada grabacion
+            # nuestra es una sola instruccion corta e independiente: no hay
+            # ningun "texto previo" real que valga la pena condicionar.
+            condition_on_previous_text=False,
+            # Prohibe a nivel de decodificacion repetir la misma secuencia
+            # de 3 palabras (defensa adicional a la de arriba, y anterior a
+            # el post-proceso de _colapsar_repeticiones).
+            no_repeat_ngram_size=3,
+            # Mas agresivo que el default (2.4): un compression_ratio alto
+            # es la firma clasica de texto repetitivo, asi que bajamos el
+            # umbral para que esos segmentos se traten como fallidos (lo
+            # que dispara un reintento con mas temperatura) en vez de
+            # aceptarse tal cual.
+            compression_ratio_threshold=2.2,
+            # Mas estricto que el default (-1.0): rechaza segmentos de baja
+            # confianza en vez de aceptar lo que el modelo haya alucinado
+            # para un audio poco claro.
+            log_prob_threshold=-0.8,
+            # Mas bajo que el default (0.6): preferimos marcar de mas un
+            # tramo como "sin voz" (y perder ese pedacito) a dejar que
+            # Whisper alucine texto sobre silencio o ruido de fondo.
+            no_speech_threshold=0.4,
+            # Mecanismo de faster-whisper pensado especificamente para
+            # cortar un tramo de silencio en cuanto detecta una posible
+            # alucinacion; necesita word_timestamps=True para ubicar donde
+            # empieza el silencio.
+            word_timestamps=True,
+            hallucination_silence_threshold=2.0,
         )
         texto = " ".join(segmento.text.strip() for segmento in segmentos).strip()
-        return texto
+        logger.info(
+            "Transcripcion cruda de Whisper: %d caracteres. Preview: %r",
+            len(texto),
+            texto[:160],
+        )
+        return _colapsar_repeticiones(texto)
     finally:
         try:
             os.remove(ruta_temporal)

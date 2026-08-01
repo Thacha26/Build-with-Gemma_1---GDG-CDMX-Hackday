@@ -98,7 +98,9 @@ Deberia responder algo como:
 
 La primera vez que la extensión (o tú) llame a `/transcribir`, el backend
 descarga automáticamente el modelo local de Whisper (definido por
-`WHISPER_MODEL_SIZE` en `.env`, "base" por defecto) desde Hugging Face —
+`WHISPER_MODEL_SIZE` en `.env`, "small" por defecto — mejor precision que
+"base" con voz acentuada/con ruido, a costa de unos segundos mas por clip)
+desde Hugging Face —
 puede tardar uno o dos minutos la primera vez; después queda en caché y
 arranca rápido. Puedes probarlo así:
 

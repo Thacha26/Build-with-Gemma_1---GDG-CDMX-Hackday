@@ -189,10 +189,86 @@
     );
   }
 
+  // Deja una etiqueta lista para decirse en voz alta: quita aclaraciones entre
+  // paréntesis (siglas como "(CURP)"), asteriscos/dos puntos de "obligatorio"
+  // y la recorta si es muy larga, para que el ejemplo hablado no se alargue.
+  function limpiarEtiquetaParaHabla(etiqueta) {
+    let texto = String(etiqueta || '').trim();
+    texto = texto.replace(/\([^)]*\)/g, ' ');
+    texto = texto.replace(/[*:]+\s*$/g, '');
+    texto = texto.replace(/\s+/g, ' ').trim();
+    const palabras = texto.split(' ').filter(Boolean);
+    if (palabras.length > 8) {
+      texto = palabras.slice(0, 8).join(' ');
+    }
+    return texto.toLowerCase();
+  }
+
+  // Arma un ejemplo corto de qué decir, a partir del primer campo obligatorio
+  // (o el primero disponible si no hay ninguno marcado como obligatorio). Los
+  // checkboxes son un caso especial: ahí no se "dicta un dato", se confirma o
+  // se rechaza, así que el ejemplo debe sonar distinto.
+  function construirEjemploHabla(campo) {
+    if (!campo) return '';
+    const etiqueta = limpiarEtiquetaParaHabla(campo.etiqueta || campo.id);
+    if (!etiqueta) return '';
+    if (campo.tipo === 'checkbox') {
+      return `Por ejemplo, para "${etiqueta}" puede decir: "sí, acepto" o "no acepto".`;
+    }
+    return `Por ejemplo, puede decir: "mi ${etiqueta} es..." seguido del dato.`;
+  }
+
+  function textoVisibleDeElemento(el) {
+    const texto = (el.value || el.textContent || el.getAttribute('aria-label') || '')
+      .replace(/\s+/g, ' ')
+      .trim();
+    return texto;
+  }
+
+  function unirConY(lista) {
+    if (lista.length <= 1) return lista.join('');
+    if (lista.length === 2) return `${lista[0]} y ${lista[1]}`;
+    return `${lista.slice(0, -1).join(', ')} y ${lista[lista.length - 1]}`;
+  }
+
+  // Cuando no hay campos que llenar, busca enlaces/botones visibles con texto
+  // real para que la persona no se quede sin nada que hacer ni saber. No es
+  // un puntaje de relevancia sofisticado: simplemente toma, en orden de
+  // aparición en el documento, los primeros que tengan texto útil.
+  function buscarElementosAccionables(limite) {
+    const selector = 'a[href], button, input[type="submit"], input[type="button"], [role="button"]';
+    const elementos = Array.from(document.querySelectorAll(selector)).filter(elementoVisible);
+    const vistos = new Set();
+    const resultado = [];
+
+    for (const el of elementos) {
+      const texto = textoVisibleDeElemento(el);
+      if (!texto || texto.length < 2) continue;
+      const clave = texto.toLowerCase();
+      if (vistos.has(clave)) continue;
+      vistos.add(clave);
+      resultado.push(texto.length > 60 ? `${texto.slice(0, 60).trim()}…` : texto);
+      if (resultado.length >= limite) break;
+    }
+
+    return resultado;
+  }
+
   function construirDescripcionNarrador(campos) {
     const titulo = document.title || 'esta página';
+
     if (!campos.length) {
-      return `Está en la página "${titulo}". No encontré campos para llenar aquí.`;
+      const partes = [`Está en la página "${titulo}".`, 'No encontré campos para llenar aquí.'];
+      const accionables = buscarElementosAccionables(3);
+
+      if (accionables.length) {
+        const lista = unirConY(accionables.map((t) => `"${t}"`));
+        partes.push(`Sí encontré esto en la página: ${lista}. Si busca algo relacionado, puede tocarlo en la pantalla.`);
+      } else {
+        partes.push('Tampoco encontré enlaces o botones visibles para continuar en esta página.');
+      }
+
+      return partes.join(' ');
     }
 
     const requeridos = campos.filter((c) => c.requerido);
@@ -204,6 +280,11 @@
     if (requeridos.length) {
       const lista = requeridos.map((c) => c.etiqueta).join(', ');
       partes.push(`Los campos obligatorios son: ${lista}.`);
+    }
+
+    const ejemplo = construirEjemploHabla(requeridos[0] || campos[0]);
+    if (ejemplo) {
+      partes.push(ejemplo);
     }
 
     partes.push('En un momento empezaré a grabar. Cuando termine de hablar, toque el micrófono otra vez.');

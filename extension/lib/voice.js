@@ -57,7 +57,19 @@
     }
 
     try {
-      streamActivo = await navigator.mediaDevices.getUserMedia({ audio: true });
+      // Constraints de calidad de audio: sin esto el navegador manda el
+      // audio crudo del microfono (con eco, ruido de fondo y volumen sin
+      // normalizar), lo que empeora bastante la transcripcion con Whisper
+      // en ambientes ruidosos (un modulo de tramites, la casa de alguien
+      // con tele/radio de fondo, etc). No cuesta nada y es un estandar en
+      // apps de captura de voz.
+      streamActivo = await navigator.mediaDevices.getUserMedia({
+        audio: {
+          echoCancellation: true,
+          noiseSuppression: true,
+          autoGainControl: true,
+        },
+      });
     } catch (error) {
       const tipo = error && error.name === 'NotAllowedError' ? 'not-allowed' : 'audio-capture';
       if (typeof onError === 'function') {
