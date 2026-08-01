@@ -92,6 +92,38 @@
       color: #4a4a4a;
       min-height: 1.2em;
     }
+    #formTexto {
+      display: flex;
+      gap: 6px;
+      margin-top: 10px;
+      padding-top: 10px;
+      border-top: 1px solid #e2e2e2;
+    }
+    #entradaTexto {
+      flex: 1;
+      min-width: 0;
+      font: inherit;
+      font-size: 13px;
+      padding: 6px 8px;
+      border-radius: 6px;
+      border: 1px solid #bbbbbb;
+      background: #ffffff;
+      color: #111111;
+    }
+    #botonEnviarTexto {
+      font: inherit;
+      font-size: 13px;
+      font-weight: 600;
+      padding: 6px 10px;
+      border-radius: 6px;
+      border: none;
+      background: #0b5fff;
+      color: #ffffff;
+      cursor: pointer;
+    }
+    #botonEnviarTexto:hover {
+      background: #094ecf;
+    }
     @media (prefers-color-scheme: dark) {
       #panel {
         background: #1e1e1e;
@@ -100,6 +132,14 @@
       }
       #transcripcion {
         color: #c7c7c7;
+      }
+      #formTexto {
+        border-top-color: #3a3a3a;
+      }
+      #entradaTexto {
+        background: #2b2b2b;
+        color: #f2f2f2;
+        border-color: #4a4a4a;
       }
     }
     @media (max-width: 420px) {
@@ -146,8 +186,30 @@
     const transcripcion = document.createElement('div');
     transcripcion.id = 'transcripcion';
 
+    // Alternativa a hablar: por si el micrófono falla, no está disponible,
+    // o la persona simplemente prefiere escribir. Usa exactamente el mismo
+    // camino que una transcripción de voz una vez que hay texto.
+    const formTexto = document.createElement('form');
+    formTexto.id = 'formTexto';
+
+    const entradaTexto = document.createElement('input');
+    entradaTexto.id = 'entradaTexto';
+    entradaTexto.type = 'text';
+    entradaTexto.placeholder = 'O escriba aquí en vez de hablar…';
+    entradaTexto.setAttribute('aria-label', 'Escribir en vez de hablar');
+    entradaTexto.autocomplete = 'off';
+
+    const botonEnviarTexto = document.createElement('button');
+    botonEnviarTexto.id = 'botonEnviarTexto';
+    botonEnviarTexto.type = 'submit';
+    botonEnviarTexto.textContent = 'Enviar';
+
+    formTexto.appendChild(entradaTexto);
+    formTexto.appendChild(botonEnviarTexto);
+
     panel.appendChild(estado);
     panel.appendChild(transcripcion);
+    panel.appendChild(formTexto);
 
     const boton = document.createElement('button');
     boton.id = 'boton';
@@ -158,7 +220,7 @@
     shadow.appendChild(panel);
     shadow.appendChild(boton);
 
-    return { boton, panel, estado, transcripcion };
+    return { boton, panel, estado, transcripcion, formTexto, entradaTexto };
   }
 
   function leerReferencias(shadow) {
@@ -167,6 +229,8 @@
       panel: shadow.getElementById('panel'),
       estado: shadow.getElementById('estado'),
       transcripcion: shadow.getElementById('transcripcion'),
+      formTexto: shadow.getElementById('formTexto'),
+      entradaTexto: shadow.getElementById('entradaTexto'),
     };
   }
 

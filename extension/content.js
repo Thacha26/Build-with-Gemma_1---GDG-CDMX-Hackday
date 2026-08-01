@@ -41,6 +41,27 @@
     'Hubo un problema con el sistema. Por favor, intentemos de nuevo.';
   const MENSAJE_ERROR_TRANSCRIPCION =
     'No pude transcribir el audio en este momento. Verifique que el backend esté corriendo e intente de nuevo.';
+  const MENSAJE_TIEMPO_AGOTADO =
+    'El sistema está tardando más de lo normal en responder. Puede seguir esperando, o tocar el micrófono para intentar de nuevo.';
+
+  // Gemma corriendo en local (Ollama) puede tardar 15-30 segundos en un
+  // turno normal; el límite es generoso a propósito para no cortar una
+  // respuesta que solo va lenta, no colgada.
+  const TIEMPO_LIMITE_MS = 60000;
+  // Después de este tiempo sin respuesta, se avisa que sigue viva la
+  // espera (en vez de dejar "Procesando…" fijo, que se siente como que
+  // la extensión truena cuando en realidad solo está pensando).
+  const TIEMPO_AVISO_TARDANZA_MS = 6000;
+
+  async function fetchConTiempoLimite(url, opciones, msTimeout = TIEMPO_LIMITE_MS) {
+    const controlador = new AbortController();
+    const temporizador = setTimeout(() => controlador.abort(), msTimeout);
+    try {
+      return await fetch(url, { ...opciones, signal: controlador.signal });
+    } finally {
+      clearTimeout(temporizador);
+    }
+  }
 
   let estado = 'idle';
   let modoConversacion = 'formulario';
@@ -52,6 +73,8 @@
   let elementoPanel = null;
   let elementoEstadoTexto = null;
   let elementoTranscripcion = null;
+  let elementoFormTexto = null;
+  let elementoEntradaTexto = null;
 
   function normalizar(texto) {
     return String(texto || '')
@@ -89,8 +112,26 @@
     elementoPanel = referencias.panel;
     elementoEstadoTexto = referencias.estado;
     elementoTranscripcion = referencias.transcripcion;
+    elementoFormTexto = referencias.formTexto;
+    elementoEntradaTexto = referencias.entradaTexto;
 
     elementoBoton.addEventListener('click', alternarEscucha);
+
+    // Alternativa a hablar: si el micrófono falla, no hay uno disponible, o
+    // la persona simplemente prefiere escribir, esto entra por el mismo
+    // camino que una transcripción de voz (procesarTurno) una vez que hay
+    // texto - no depende de que el micrófono funcione para nada.
+    elementoFormTexto.addEventListener('submit', (evento) => {
+      evento.preventDefault();
+      const texto = (elementoEntradaTexto.value || '').trim();
+      if (!texto) return;
+
+      voice.cancelarGrabacion();
+      voice.detenerHabla();
+      elementoEntradaTexto.value = '';
+      mostrarTranscripcion(texto);
+      procesarTurno(texto);
+    });
   }
 
   function actualizarEstadoVisual(nuevoEstado, mensaje) {
@@ -175,13 +216,17 @@
       return;
     }
 
+    const avisoTardanza = setTimeout(() => {
+      actualizarEstadoVisual('procesando', 'Sigo transcribiendo, un momento más…');
+    }, TIEMPO_AVISO_TARDANZA_MS);
+
     try {
       const config = await storage.obtenerConfig();
       const formData = new FormData();
       const extension = voice.extensionParaMime(audioBlob.type);
       formData.append('audio', audioBlob, `grabacion.${extension}`);
 
-      const respuestaTranscripcion = await fetch(`${config.apiUrl}/transcribir`, {
+      const respuestaTranscripcion = await fetchConTiempoLimite(`${config.apiUrl}/transcribir`, {
         method: 'POST',
         body: formData,
       });
@@ -202,15 +247,25 @@
       await procesarTurno(transcripcion);
     } catch (error) {
       console.error('[CompaDigital] Error al transcribir audio', error);
-      actualizarEstadoVisual('idle', MENSAJE_ERROR_TRANSCRIPCION);
-      voice.hablar(MENSAJE_ERROR_TRANSCRIPCION, {
+      const mensaje = error && error.name === 'AbortError' ? MENSAJE_TIEMPO_AGOTADO : MENSAJE_ERROR_TRANSCRIPCION;
+      actualizarEstadoVisual('idle', mensaje);
+      voice.hablar(mensaje, {
         onend: () => actualizarEstadoVisual('idle', 'Toque el micrófono para reintentar.'),
       });
+    } finally {
+      clearTimeout(avisoTardanza);
     }
   }
 
   async function procesarTurno(textoUsuario) {
     actualizarEstadoVisual('procesando', 'Procesando…');
+
+    // Gemma local puede tardar 15-30+ segundos en un turno normal; sin
+    // esto, la persona ve "Procesando…" fijo por mucho tiempo y piensa que
+    // la extensión se congeló, cuando en realidad sigue trabajando.
+    const avisoTardanza = setTimeout(() => {
+      actualizarEstadoVisual('procesando', 'Gemma sigue pensando, esto puede tardar unos segundos más…');
+    }, TIEMPO_AVISO_TARDANZA_MS);
 
     try {
       const config = await storage.obtenerConfig();
@@ -229,7 +284,7 @@
         modo: modoConversacion,
       };
 
-      const respuesta = await fetch(`${config.apiUrl}/procesar_tramite`, {
+      const respuesta = await fetchConTiempoLimite(`${config.apiUrl}/procesar_tramite`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(cuerpoPeticion),
@@ -243,10 +298,13 @@
       manejarRespuestaBackend(datos, textoUsuario);
     } catch (error) {
       console.error('[CompaDigital] Error al contactar backend', error);
-      actualizarEstadoVisual('idle', MENSAJE_ERROR_RED);
-      voice.hablar(MENSAJE_ERROR_RED, {
+      const mensaje = error && error.name === 'AbortError' ? MENSAJE_TIEMPO_AGOTADO : MENSAJE_ERROR_RED;
+      actualizarEstadoVisual('idle', mensaje);
+      voice.hablar(mensaje, {
         onend: () => actualizarEstadoVisual('idle', 'Toque el micrófono para reintentar.'),
       });
+    } finally {
+      clearTimeout(avisoTardanza);
     }
   }
 

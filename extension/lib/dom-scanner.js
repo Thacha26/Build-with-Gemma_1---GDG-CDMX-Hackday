@@ -205,8 +205,16 @@
 
   let _contadorAyuda = 0;
 
+  // Importante: escanearCampos() se llama varias veces por turno (al
+  // orientar y otra vez al procesar lo que la persona dijo). Si aquí se
+  // generara un id nuevo cada vez, el mismo enlace de ayuda tendría un id
+  // distinto en cada escaneo y `accion_sugerida.ayuda_id` (que el backend
+  // solo repite de lo que vio) dejaría de coincidir con el DOM real. Por
+  // eso primero se reutiliza el id ya asignado antes, si existe.
   function idEstableAyuda(el) {
     if (el.id) return el.id;
+    const idPrevio = el.getAttribute('data-compa-ayuda-id');
+    if (idPrevio) return idPrevio;
     _contadorAyuda += 1;
     return `compa-ayuda-${_contadorAyuda}`;
   }
