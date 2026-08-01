@@ -12,18 +12,19 @@ Una extensión de Chrome (Manifest V3) captura voz en español coloquial mexican
 ```mermaid
 flowchart TB
     subgraph Navegador["Navegador (extensión Chrome, Manifest V3)"]
-        MIC["🎤 Botón flotante + captura de voz\n(Web Speech API, STT es-MX)\nlib/voice.js"]
+        MIC["🎤 Botón flotante (Shadow DOM)\npresione-para-hablar: graba audio\ncon MediaRecorder\nlib/voice.js"]
         SCAN["🔍 Escáner de DOM\nlabels / aria / placeholder /\ntexto cercano heurístico\nlib/dom-scanner.js"]
         STATUS["♿ Región aria-live\n(estado hablado/visual)"]
         PROFILE["🔐 Perfil de voz local\nAES-GCM (WebCrypto)\nnunca se transmite\nlib/storage.js"]
-        TTS["🔊 Síntesis de voz\n(Web Speech API, TTS es-MX)"]
+        TTS["🔊 Síntesis de voz\n(Web Speech API, TTS es-MX,\nesto sí es local del navegador)"]
         FILL["✍️ Relleno del DOM real"]
         GATE{"🛑 Compuerta de\nconfirmación sensible"}
     end
 
     subgraph Backend["Backend local (FastAPI)"]
+        STT["POST /transcribir\nWhisper local (faster-whisper)\n✅ reemplaza al STT en la nube\nde Chrome, no confiable"]
         API["POST /procesar_tramite"]
-        PROMPT["Prompt engineering\n(prompts.py)\nempatía + JSON estricto + reglas"]
+        PROMPT["Prompt engineering\n(prompts.py)\nformal, empatía, JSON estricto + reglas"]
         subgraph Modelo["Gemma 4 — dos backends intercambiables"]
             OLLAMA["Ollama (local)\n✅ RECOMENDADO\nsin datos en la nube"]
             TRANSFORMERS["transformers + kagglehub\nen Colab (T4 GPU) + ngrok\nfallback sin GPU local"]
@@ -31,7 +32,8 @@ flowchart TB
     end
 
     USUARIO(["Persona usuaria\nhabla en español coloquial"]) --> MIC
-    MIC -->|transcripción| API
+    MIC -->|"clip de audio\n(webm/opus)"| STT
+    STT -->|texto transcrito| API
     SCAN -->|"pagina.campos[]"| API
     PROFILE -.->|"perfil_usuario\n(sin datos de pago)"| API
 
@@ -46,12 +48,13 @@ flowchart TB
     GATE -->|"campo sensible:\nrequiere 'sí, confirmo' hablado"| TTS
     GATE -->|"campo no sensible: continúa"| TTS
     TTS -->|"respuesta_voz /\nresumen_lectura"| USUARIO
-    USUARIO -->|confirmación hablada| MIC
+    USUARIO -->|"confirmación hablada\n(nueva grabación)"| MIC
 
     GATE -.->|"❌ la extensión NUNCA\nhace clic en Enviar/Pagar"| SUBMIT["Botón Enviar / Pagar\n(la persona lo hace,\nno el bot)"]
 
     style GATE fill:#7a2e2e,stroke:#e0a0a0,color:#fff
     style OLLAMA fill:#1f5c3f,stroke:#8fd9b6,color:#fff
+    style STT fill:#1f5c3f,stroke:#8fd9b6,color:#fff
     style SUBMIT fill:#5c4a1f,stroke:#e0c98f,color:#fff
 ```
 
@@ -63,7 +66,7 @@ Inyectado en cualquier página (portales reales de CFE/IMSS/SAT, o los mockups d
 
 - **Botón de micrófono flotante**: UI mínima e inyectada, no depende de que el sitio de gobierno coopere con nada.
 - **Región `aria-live`**: todo cambio de estado (escuchando, procesando, pregunta pendiente, confirmación requerida, listo) se anuncia también de forma accesible para lectores de pantalla, no solo por voz — es el corazón del enfoque "Zero-UI".
-- **Captura STT** (`lib/voice.js`): usa `SpeechRecognition`/`webkitSpeechRecognition` nativo del navegador en `es-MX`. No se manda audio a ningún servidor — solo el texto ya transcrito localmente por el navegador.
+- **Captura STT** (`lib/voice.js`): modelo "presione para hablar" — graba audio con `MediaRecorder` (no usa el `SpeechRecognition` nativo del navegador, que depende de un servicio de Google no documentado, sin garantía de disponibilidad y con errores de red frecuentes) y lo manda al backend LOCAL (`POST /transcribir`) para transcribirlo con Whisper. El audio nunca sale de la red local del usuario.
 - **Síntesis TTS** (`lib/voice.js`): usa `speechSynthesis` nativo en `es-MX` para leer `respuesta_voz` y `resumen_lectura`.
 - **Escáner de DOM** (`lib/dom-scanner.js`): recorre `input`/`textarea`/`select` visibles y resuelve una etiqueta legible por humano probando, en orden: `label[for]` → `aria-label` → `aria-labelledby` → label envolvente → `placeholder` → texto del nodo anterior más cercano → `name`/`id`. Esto es deliberado: los sitios de gobierno reales rara vez tienen `id`s limpios o semánticos, así que apoyarse solo en `id` habría hecho el sistema frágil ante cualquier portal fuera del demo. También marca campos como `sensible` si su id/etiqueta/placeholder/autocomplete contiene palabras como `monto`, `pago`, `cuenta`, `clabe`, `tarjeta`, `cvv`, `nip`, `contraseña`.
 - **Perfil de voz local** (`lib/storage.js`): guarda datos reutilizables (nombre, apellido, teléfono, correo, CURP) cifrados en reposo con AES-GCM 256 vía WebCrypto, con una clave simétrica generada una vez y almacenada localmente — **la clave y el perfil cifrado nunca salen del dispositivo**. Tiene una lista negra de defensa en profundidad (`esCampoProhibido`) que bloquea guardar cualquier campo que suene a dato de pago/banco, incluso si quien llama a la función se equivocó y no lo filtró antes.
@@ -74,8 +77,9 @@ Inyectado en cualquier página (portales reales de CFE/IMSS/SAT, o los mockups d
 
 Un servidor FastAPI cuyo único trabajo es hacer *prompt engineering* confiable sobre Gemma 4: convertir "lo que la persona dijo, en su español de la calle" + "qué pide la página" en un JSON estructurado y accionable. No tiene lógica de negocio de gobierno — es un traductor coloquial-a-burocrático.
 
-- **`prompts.py`**: construye el system prompt en el formato de chat de Gemma (`<start_of_turn>user ... <end_of_turn>\n<start_of_turn>model\n`). Ahí vive toda la personalidad ("Compa Digital", cálido, paciente, nunca condescendiente), las reglas de comprensión de español coloquial/regional, la regla de seguridad de campos sensibles, el modo de confirmación estricta, y el formato de salida JSON obligatorio — ver contrato más abajo.
-- **Endpoint único**: `POST /procesar_tramite`.
+- **`prompts.py`**: construye el system prompt en el formato de chat de Gemma (`<start_of_turn>user ... <end_of_turn>\n<start_of_turn>model\n`). Ahí vive toda la personalidad ("Compa Digital", formal — trato de "usted", sin apodos —, cálido, paciente, nunca condescendiente), las reglas de comprensión de español coloquial/regional del USUARIO (la formalidad aplica solo a cómo habla el asistente), la regla de seguridad de campos sensibles, el modo de confirmación estricta, y el formato de salida JSON obligatorio — ver contrato más abajo.
+- **`POST /transcribir`**: recibe un clip de audio (`multipart/form-data`) y lo transcribe con Whisper local (`faster-whisper`, modelo configurable via `WHISPER_MODEL_SIZE`, "base" por defecto). Devuelve `{"texto": "..."}`. Es el reemplazo directo del STT nativo del navegador.
+- **`POST /procesar_tramite`**: el endpoint principal, descrito abajo.
 - **Dos backends de modelo intercambiables** (mismo contrato de API, el equipo elige uno en config):
   - **`ollama` (recomendado)**: Gemma 4 corriendo localmente vía [Ollama](https://ollama.com). Ningún dato personal o gubernamental sale de la máquina del usuario — es la opción "privacy-first" y la que este proyecto recomienda por defecto para el caso de uso real.
   - **`transformers`**: Gemma 4 vía Colab + `kagglehub` + GPU T4 gratuita + túnel `ngrok`, como alternativa para equipos/usuarios sin hardware local suficiente. Útil para demo o desarrollo, pero implica que el texto sale hacia un notebook de Colab — por eso no es el modo recomendado para datos reales.
@@ -183,7 +187,7 @@ Puntos clave de esta máquina:
 
 | Dato | ¿Dónde vive? | ¿Se transmite? |
 |---|---|---|
-| Audio de voz crudo | Nunca se guarda; el navegador lo transcribe localmente vía Web Speech API | No — solo el texto transcrito sale del navegador hacia el backend local |
+| Audio de voz crudo | Nunca se guarda en disco; se graba en memoria y se envía una sola vez al backend LOCAL para transcribirse con Whisper, luego se descarta | Solo hacia el backend local (`POST /transcribir`) en la misma máquina/red del usuario — nunca a un servicio de terceros |
 | Perfil (nombre, apellido, teléfono, correo, CURP) | `chrome.storage.local`, cifrado AES-GCM con clave generada en el dispositivo | Se envía como `perfil_usuario` al backend **local** en cada petición, pero nunca sale de la red local/máquina del usuario en el modo `ollama` |
 | Datos de pago/banco (monto, cuenta, CLABE, tarjeta, CVV, NIP, contraseñas) | **Nunca se guardan** — bloqueados explícitamente por lista negra en `storage.js`, tanto en el punto de guardado como en el filtrado de perfil | Solo transitan en memoria durante la petición en curso; jamás se persisten en el perfil de voz |
 | Transcripción de la petición en curso | En memoria del backend durante el procesamiento | Se envía a Gemma 4 vía Ollama (local) o vía Colab/ngrok (fallback, sale de la máquina) |

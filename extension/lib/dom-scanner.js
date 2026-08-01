@@ -192,12 +192,12 @@
   function construirDescripcionNarrador(campos) {
     const titulo = document.title || 'esta página';
     if (!campos.length) {
-      return `Estás en la página "${titulo}". No encontré campos para llenar aquí.`;
+      return `Está en la página "${titulo}". No encontré campos para llenar aquí.`;
     }
 
     const requeridos = campos.filter((c) => c.requerido);
     const partes = [
-      `Estás en la página "${titulo}".`,
+      `Está en la página "${titulo}".`,
       `Encontré ${campos.length} ${campos.length === 1 ? 'campo' : 'campos'} para llenar.`,
     ];
 
@@ -206,7 +206,7 @@
       partes.push(`Los campos obligatorios son: ${lista}.`);
     }
 
-    partes.push('Puede empezar a hablar cuando quiera, por ejemplo diciendo su nombre y qué trámite desea realizar.');
+    partes.push('En un momento empezaré a grabar. Cuando termine de hablar, toque el micrófono otra vez.');
 
     return partes.join(' ');
   }

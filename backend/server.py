@@ -1,7 +1,12 @@
 """Backend de "Compa Digital": traductor coloquial-a-tramite con Gemma 4.
 
-Expone dos endpoints consumidos por la extension de Chrome:
+Expone tres endpoints consumidos por la extension de Chrome:
   - GET  /salud             -> estado del backend y modelo cargado.
+  - POST /transcribir       -> recibe un clip de audio grabado en el
+                                navegador y lo transcribe LOCALMENTE con
+                                Whisper (reemplaza al webkitSpeechRecognition
+                                de Chrome, que depende de un servicio de
+                                Google no documentado y poco confiable).
   - POST /procesar_tramite  -> interpreta lo que dijo la persona y devuelve
                                 que campos llenar, que decir en voz alta y
                                 si hace falta confirmar algo sensible.
@@ -23,11 +28,12 @@ from __future__ import annotations
 import json
 import logging
 import os
+import tempfile
 from typing import Any, Optional
 
 import requests
 from dotenv import load_dotenv
-from fastapi import FastAPI
+from fastapi import FastAPI, File, HTTPException, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 
@@ -58,6 +64,14 @@ OLLAMA_HOST = os.getenv("OLLAMA_HOST", "http://localhost:11434")
 GEMMA_MODEL_PATH = os.getenv("GEMMA_MODEL_PATH", "")
 
 PORT = int(os.getenv("PORT", "8000"))
+
+# "base" es un buen punto de partida en CPU (transcribe un audio corto en
+# 1-3 segundos con int8). Si el equipo tiene mejor CPU o GPU, pueden subir a
+# "small"/"medium" para mas precision con WHISPER_MODEL_SIZE.
+WHISPER_MODEL_SIZE = os.getenv("WHISPER_MODEL_SIZE", "base")
+WHISPER_DEVICE = os.getenv("WHISPER_DEVICE", "cpu")
+WHISPER_COMPUTE_TYPE = os.getenv("WHISPER_COMPUTE_TYPE", "int8")
+WHISPER_IDIOMA = os.getenv("WHISPER_IDIOMA", "es")
 
 
 # ---------------------------------------------------------------------------
@@ -121,6 +135,59 @@ def _respuesta_segura_por_defecto() -> ProcesarTramiteResponse:
 # ---------------------------------------------------------------------------
 
 _transformers_state: dict[str, Any] = {"model": None, "tokenizer": None}
+_whisper_state: dict[str, Any] = {"modelo": None}
+
+
+def _cargar_whisper():
+    """Carga (una sola vez) el modelo local de transcripcion Whisper."""
+
+    if _whisper_state["modelo"] is not None:
+        return _whisper_state["modelo"]
+
+    # Import perezoso: faster-whisper/ctranslate2 son pesados y solo se
+    # necesitan para transcribir, no para /procesar_tramite.
+    from faster_whisper import WhisperModel
+
+    logger.info(
+        "Cargando modelo Whisper '%s' (device=%s, compute_type=%s)...",
+        WHISPER_MODEL_SIZE,
+        WHISPER_DEVICE,
+        WHISPER_COMPUTE_TYPE,
+    )
+    modelo = WhisperModel(
+        WHISPER_MODEL_SIZE,
+        device=WHISPER_DEVICE,
+        compute_type=WHISPER_COMPUTE_TYPE,
+    )
+    _whisper_state["modelo"] = modelo
+    logger.info("Modelo Whisper cargado.")
+    return modelo
+
+
+def _transcribir_audio(datos_audio: bytes, sufijo: str) -> str:
+    """Transcribe un clip de audio corto a texto en espanol, 100% local."""
+
+    modelo = _cargar_whisper()
+
+    # faster-whisper/av necesitan un archivo real (no solo bytes en memoria)
+    # para poder detectar el contenedor (webm/ogg/wav) y decodificarlo.
+    with tempfile.NamedTemporaryFile(suffix=sufijo, delete=False) as archivo_temporal:
+        archivo_temporal.write(datos_audio)
+        ruta_temporal = archivo_temporal.name
+
+    try:
+        segmentos, _info = modelo.transcribe(
+            ruta_temporal,
+            language=WHISPER_IDIOMA,
+            vad_filter=True,
+        )
+        texto = " ".join(segmento.text.strip() for segmento in segmentos).strip()
+        return texto
+    finally:
+        try:
+            os.remove(ruta_temporal)
+        except OSError:
+            pass
 
 
 def _ollama_generar(prompt: str) -> str:
@@ -274,6 +341,28 @@ def salud() -> dict[str, str]:
         "modelo": _nombre_modelo_activo(),
         "backend": GEMMA_BACKEND,
     }
+
+
+@app.post("/transcribir")
+async def transcribir(audio: UploadFile = File(...)) -> dict[str, str]:
+    datos = await audio.read()
+    if not datos:
+        raise HTTPException(status_code=400, detail="Audio vacio.")
+
+    nombre = audio.filename or ""
+    sufijo = os.path.splitext(nombre)[1] or ".webm"
+
+    try:
+        texto = _transcribir_audio(datos, sufijo)
+    except Exception:
+        logger.error("Fallo al transcribir audio con Whisper.", exc_info=True)
+        raise HTTPException(
+            status_code=502,
+            detail="No se pudo transcribir el audio. Intente de nuevo.",
+        )
+
+    logger.info("Transcripcion: %r", texto)
+    return {"texto": texto}
 
 
 @app.post("/procesar_tramite", response_model=ProcesarTramiteResponse)

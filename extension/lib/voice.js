@@ -1,106 +1,160 @@
 /**
  * lib/voice.js
- * Thin wrapper around Web Speech API (SpeechRecognition for STT,
- * speechSynthesis for TTS) tuned for es-MX.
+ * Captura de audio (para transcribir con Whisper en nuestro propio backend)
+ * y sintesis de voz (TTS nativo del navegador) para Compa Digital.
+ *
+ * Por que no usar el SpeechRecognition nativo del navegador para STT: esa
+ * API depende de un servicio de reconocimiento de voz de Google que no es
+ * publico ni documentado, sin garantia de disponibilidad ni de precision,
+ * y falla con errores de "network" con frecuencia. En vez de eso, grabamos
+ * el audio con MediaRecorder y lo mandamos a /transcribir en nuestro
+ * backend local, donde Whisper (via faster-whisper) lo transcribe 100% en
+ * la maquina del usuario - mas confiable y ademas coherente con el resto
+ * del proyecto (Gemma 4 tambien corre local).
  */
 (function (global) {
   const IDIOMA_DEFECTO = 'es-MX';
 
-  function obtenerConstructorReconocimiento() {
-    return global.SpeechRecognition || global.webkitSpeechRecognition || null;
+  const CANDIDATOS_MIME = [
+    'audio/webm;codecs=opus',
+    'audio/webm',
+    'audio/ogg;codecs=opus',
+    'audio/mp4',
+  ];
+
+  function elegirMimeType() {
+    if (!global.MediaRecorder || typeof MediaRecorder.isTypeSupported !== 'function') {
+      return '';
+    }
+    return CANDIDATOS_MIME.find((tipo) => MediaRecorder.isTypeSupported(tipo)) || '';
   }
 
-  function reconocimientoDisponible() {
-    return Boolean(obtenerConstructorReconocimiento());
+  function extensionParaMime(mimeType) {
+    if (!mimeType) return 'webm';
+    if (mimeType.includes('ogg')) return 'ogg';
+    if (mimeType.includes('mp4')) return 'mp4';
+    return 'webm';
   }
+
+  function grabacionDisponible() {
+    return Boolean(global.navigator && navigator.mediaDevices && global.MediaRecorder);
+  }
+
+  let streamActivo = null;
+  let grabadoraActiva = null;
+  let fragmentosAudio = [];
+
+  /**
+   * Pide permiso de microfono y empieza a grabar. Devuelve true si arrancó,
+   * false si no (y en ese caso ya llamó a onError con el motivo).
+   */
+  async function iniciarGrabacion({ onError } = {}) {
+    if (!grabacionDisponible()) {
+      if (typeof onError === 'function') {
+        onError({ error: 'no-disponible', message: 'MediaRecorder no disponible en este navegador.' });
+      }
+      return false;
+    }
+
+    try {
+      streamActivo = await navigator.mediaDevices.getUserMedia({ audio: true });
+    } catch (error) {
+      const tipo = error && error.name === 'NotAllowedError' ? 'not-allowed' : 'audio-capture';
+      if (typeof onError === 'function') {
+        onError({ error: tipo, message: String(error) });
+      }
+      return false;
+    }
+
+    const mimeType = elegirMimeType();
+    fragmentosAudio = [];
+
+    try {
+      grabadoraActiva = mimeType
+        ? new MediaRecorder(streamActivo, { mimeType })
+        : new MediaRecorder(streamActivo);
+    } catch (error) {
+      streamActivo.getTracks().forEach((pista) => pista.stop());
+      streamActivo = null;
+      if (typeof onError === 'function') {
+        onError({ error: 'inicio-fallido', message: String(error) });
+      }
+      return false;
+    }
+
+    grabadoraActiva.ondataavailable = (evento) => {
+      if (evento.data && evento.data.size > 0) {
+        fragmentosAudio.push(evento.data);
+      }
+    };
+
+    grabadoraActiva.start();
+    return true;
+  }
+
+  function grabacionActiva() {
+    return Boolean(grabadoraActiva && grabadoraActiva.state === 'recording');
+  }
+
+  /**
+   * Detiene la grabación en curso y devuelve un Blob con el audio (o null
+   * si no había nada grabado). Siempre libera el micrófono al terminar.
+   */
+  function detenerGrabacion() {
+    return new Promise((resolve) => {
+      if (!grabadoraActiva) {
+        resolve(null);
+        return;
+      }
+
+      const mimeType = grabadoraActiva.mimeType || 'audio/webm';
+
+      grabadoraActiva.onstop = () => {
+        const blob = fragmentosAudio.length
+          ? new Blob(fragmentosAudio, { type: mimeType })
+          : null;
+        fragmentosAudio = [];
+
+        if (streamActivo) {
+          streamActivo.getTracks().forEach((pista) => pista.stop());
+          streamActivo = null;
+        }
+        grabadoraActiva = null;
+
+        resolve(blob && blob.size > 0 ? blob : null);
+      };
+
+      try {
+        grabadoraActiva.stop();
+      } catch (error) {
+        grabadoraActiva = null;
+        resolve(null);
+      }
+    });
+  }
+
+  function cancelarGrabacion() {
+    if (streamActivo) {
+      streamActivo.getTracks().forEach((pista) => pista.stop());
+      streamActivo = null;
+    }
+    if (grabadoraActiva) {
+      grabadoraActiva.ondataavailable = null;
+      grabadoraActiva.onstop = null;
+      try {
+        grabadoraActiva.stop();
+      } catch (error) {
+        // ignorar
+      }
+      grabadoraActiva = null;
+    }
+    fragmentosAudio = [];
+  }
+
+  // --- Sintesis de voz (TTS nativo del navegador, sí es local) -----------
 
   function sintesisDisponible() {
     return Boolean(global.speechSynthesis);
-  }
-
-  function crearReconocedor({
-    lang = IDIOMA_DEFECTO,
-    onResult,
-    onError,
-    onStart,
-    onEnd,
-    continuous = false,
-    interimResults = false,
-  } = {}) {
-    const Constructor = obtenerConstructorReconocimiento();
-    if (!Constructor) {
-      if (typeof onError === 'function') {
-        onError({ error: 'no-disponible', message: 'Reconocimiento de voz no disponible en este navegador.' });
-      }
-      return null;
-    }
-
-    const reconocedor = new Constructor();
-    reconocedor.lang = lang;
-    reconocedor.continuous = continuous;
-    reconocedor.interimResults = interimResults;
-    reconocedor.maxAlternatives = 1;
-
-    reconocedor.onresult = (evento) => {
-      const ultimoResultado = evento.results[evento.results.length - 1];
-      const transcripcion = ultimoResultado[0].transcript.trim();
-      const esFinal = ultimoResultado.isFinal;
-      if (typeof onResult === 'function') {
-        onResult({ transcripcion, esFinal });
-      }
-    };
-
-    reconocedor.onerror = (evento) => {
-      if (typeof onError === 'function') {
-        onError({ error: evento.error, message: `Error de reconocimiento: ${evento.error}` });
-      }
-    };
-
-    reconocedor.onstart = () => {
-      if (typeof onStart === 'function') onStart();
-    };
-
-    reconocedor.onend = () => {
-      if (typeof onEnd === 'function') onEnd();
-    };
-
-    return reconocedor;
-  }
-
-  let reconocedorActivo = null;
-
-  function iniciarEscucha(opciones = {}) {
-    if (reconocedorActivo) {
-      detenerEscucha();
-    }
-    reconocedorActivo = crearReconocedor(opciones);
-    if (reconocedorActivo) {
-      try {
-        reconocedorActivo.start();
-      } catch (error) {
-        if (typeof opciones.onError === 'function') {
-          opciones.onError({ error: 'inicio-fallido', message: String(error) });
-        }
-      }
-    }
-    return reconocedorActivo;
-  }
-
-  function detenerEscucha() {
-    if (reconocedorActivo) {
-      try {
-        // abort() en vez de stop(): libera la sesion de audio de inmediato
-        // en vez de esperar un resultado final pendiente. Como siempre
-        // creamos un reconocedor nuevo para el siguiente turno, no nos
-        // interesa ningun resultado tardio del anterior, y esto reduce el
-        // riesgo de "InvalidStateError: recognition already started" al
-        // arrancar el siguiente turno justo despues.
-        reconocedorActivo.abort();
-      } catch (error) {
-        // ignorar: puede que ya se haya detenido
-      }
-      reconocedorActivo = null;
-    }
   }
 
   function hablar(texto, { lang = IDIOMA_DEFECTO, onend, onerror, rate = 1, pitch = 1 } = {}) {
@@ -139,10 +193,13 @@
   global.CompaDigital = global.CompaDigital || {};
   global.CompaDigital.voice = {
     IDIOMA_DEFECTO,
-    reconocimientoDisponible,
+    grabacionDisponible,
+    iniciarGrabacion,
+    detenerGrabacion,
+    cancelarGrabacion,
+    grabacionActiva,
+    extensionParaMime,
     sintesisDisponible,
-    iniciarEscucha,
-    detenerEscucha,
     hablar,
     detenerHabla,
   };

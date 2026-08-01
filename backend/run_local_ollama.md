@@ -96,6 +96,22 @@ Deberia responder algo como:
 {"status": "ok", "modelo": "gemma3:4b", "backend": "ollama"}
 ```
 
+La primera vez que la extensión (o tú) llame a `/transcribir`, el backend
+descarga automáticamente el modelo local de Whisper (definido por
+`WHISPER_MODEL_SIZE` en `.env`, "base" por defecto) desde Hugging Face —
+puede tardar uno o dos minutos la primera vez; después queda en caché y
+arranca rápido. Puedes probarlo así:
+
+```bash
+curl -X POST http://localhost:8000/transcribir -F "audio=@ruta/a/un/audio.wav"
+```
+
+Debería responder algo como:
+
+```json
+{"texto": "lo que se dijo en el audio"}
+```
+
 Y para probar el endpoint principal:
 
 ```bash

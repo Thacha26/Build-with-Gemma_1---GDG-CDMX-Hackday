@@ -4,6 +4,13 @@ uvicorn[standard]
 pydantic
 requests
 python-dotenv
+python-multipart
+
+# Transcripcion de voz 100% local (reemplaza al webkitSpeechRecognition del
+# navegador, que depende de un servicio no documentado de Google y no es
+# confiable). faster-whisper corre Whisper localmente via CTranslate2,
+# rapido incluso en CPU con el modelo "base".
+faster-whisper
 
 # --- Extras opcionales para GEMMA_BACKEND=transformers (ej. Colab con GPU) ---
 # Descomentar e instalar solo si vas a correr el backend de transformers en
