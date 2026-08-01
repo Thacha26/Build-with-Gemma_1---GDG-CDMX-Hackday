@@ -235,6 +235,32 @@
     return seccionActual;
   }
 
+  // Para un <select> (ej. mes de nacimiento, sexo, entidad), Gemma no
+  // puede adivinar que valor exacto espera la pagina - un <select> solo
+  // acepta el `value` EXACTO de una de sus <option>, y esos values casi
+  // nunca son lo que alguien diria en voz alta (ej. la pagina pide "3"
+  // pero la persona dice "marzo"). Sin esto, Gemma intenta poner el texto
+  // que la persona dijo tal cual, el <select> no encuentra ninguna opcion
+  // que coincida, se queda vacio, y en el siguiente turno el campo sigue
+  // viendose "sin llenar" - eso es lo que se sentia como que la
+  // conversacion se trababa o retrocedia. Exponer las opciones reales le
+  // da a Gemma lo que necesita para hacer la conversion (dia/mes en
+  // palabras -> numero, etc.) sin adivinar.
+  const LIMITE_OPCIONES = 60;
+
+  function obtenerOpciones(el) {
+    if (el.tagName.toLowerCase() !== 'select') return null;
+    const opciones = Array.from(el.options)
+      .filter((o) => o.value !== '')
+      .map((o) => ({ valor: o.value, texto: (o.textContent || '').trim() }))
+      .filter((o) => o.texto);
+    if (!opciones.length) return null;
+    // Un <select> con demasiadas opciones (ej. "Pais" con 190+) inflaria
+    // el prompt sin necesidad; se recorta y se deja que Gemma use su
+    // propio conocimiento para acercarse al `texto` mas parecido.
+    return opciones.slice(0, LIMITE_OPCIONES);
+  }
+
   let _contadorAyuda = 0;
 
   // Importante: escanearCampos() se llama varias veces por turno (al
@@ -286,6 +312,7 @@
         sensible: esSensible(el, etiqueta),
         ayuda_disponible: ayudaDisponible,
         seccion: obtenerSeccion(el, marcadoresSeccion),
+        opciones: obtenerOpciones(el),
       };
     });
   }

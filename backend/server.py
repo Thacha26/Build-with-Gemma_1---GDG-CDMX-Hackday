@@ -91,6 +91,16 @@ class AyudaDisponible(BaseModel):
     id: str
 
 
+class OpcionCampo(BaseModel):
+    """Una <option> real de un <select> (ej. mes de nacimiento, entidad,
+    sexo). `valor` es el value EXACTO que hay que poner en
+    campos_a_llenar - casi nunca es lo que la persona diria en voz alta
+    (ej. la pagina pide "3", la persona dice "marzo")."""
+
+    valor: str
+    texto: str
+
+
 class Campo(BaseModel):
     id: str
     tipo: str
@@ -105,6 +115,9 @@ class Campo(BaseModel):
     # escaner via encabezados/legend cercanos. None si no se detecto
     # ninguna (formulario simple de una sola parte).
     seccion: Optional[str] = None
+    # Solo para tipo "select": las opciones reales disponibles. None para
+    # cualquier otro tipo de campo.
+    opciones: Optional[list[OpcionCampo]] = None
 
 
 class Pagina(BaseModel):
