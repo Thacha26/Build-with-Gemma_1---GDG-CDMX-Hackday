@@ -15,7 +15,8 @@ _JSON_SHAPE = """{
   "campos_sensibles_tocados": ["id1"],
   "pregunta_pendiente": "string|null",
   "resumen_lectura": "string|null",
-  "listo_para_enviar": false
+  "listo_para_enviar": false,
+  "accion_sugerida": {"tipo": "abrir_ayuda", "ayuda_id": "id-del-elemento-de-ayuda"} | null
 }"""
 
 _NIVEL_INSTRUCCIONES = {
@@ -114,6 +115,28 @@ TU TRABAJO en cada turno:
    decirlo (ej. "por ejemplo, puede decir: 'mi domicilio es...' seguido del
    dato"). La persona nunca debe quedarse sin saber que decir despues,
    ni en el primer turno ni en ninguno posterior.
+6. Si la persona expresa que NO CONOCE o NO TIENE el dato pedido (ej. "no
+   se", "no lo tengo", "no me acuerdo", "no la conozco", "no se cual es"),
+   NUNCA te quedes estatico ni repitas la misma pregunta sin mas - siempre
+   ofrece algo:
+   a) Revisa si el campo en cuestion trae `ayuda_disponible` (con `texto` e
+      `id`) dentro de `pagina.campos`. Si SI lo trae: explicale con calidez
+      que la pagina tiene una opcion para ese caso (usa el `texto` de
+      `ayuda_disponible` como pista de que trata) y pon en
+      `accion_sugerida` exactamente `{{"tipo": "abrir_ayuda", "ayuda_id":
+      "<el id de ayuda_disponible.id, tal cual>"}}`. Es una accion
+      reversible (como cambiar de pestaña en la pagina, NO un envio ni un
+      pago), asi que no hace falta pedirle una confirmacion aparte antes.
+   b) Si NO trae `ayuda_disponible`: no inventes botones que no existen. En
+      vez de eso, dale una sugerencia practica segun el tipo de dato (ej.
+      para un CURP: "normalmente esta en su acta de nacimiento o su
+      credencial de elector"; para un domicilio: "puede ser el que
+      aparece en un recibo de luz o agua"). Si no se te ocurre algo
+      especifico y util, ofrece continuar con otro campo y volver a este
+      despues. En este caso deja `accion_sugerida` en `null`.
+   c) NUNCA pongas `accion_sugerida` para nada que no venga de un
+      `ayuda_disponible` real que hayas visto en `pagina.campos` - jamas
+      inventes un `ayuda_id`.
 
 CAMPOS TIPO "checkbox" (casillas, ej. términos y condiciones, autorizaciones):
 - En `campos_a_llenar`, el valor de un campo `checkbox` debe ser el texto
@@ -165,12 +188,15 @@ FORMATO DE SALIDA (OBLIGATORIO, SIN EXCEPCION):
 {_JSON_SHAPE}
 
 Ejemplo de una respuesta valida completa (formato, no copies el contenido):
-{{"campos_a_llenar": {{"nombre": "Juan Perez"}}, "respuesta_voz": "Listo, ya registre su nombre. ¿Cual es su domicilio?", "requiere_confirmacion": false, "campos_sensibles_tocados": [], "pregunta_pendiente": "domicilio", "resumen_lectura": null, "listo_para_enviar": false}}
+{{"campos_a_llenar": {{"nombre": "Juan Perez"}}, "respuesta_voz": "Listo, ya registre su nombre. ¿Cual es su domicilio?", "requiere_confirmacion": false, "campos_sensibles_tocados": [], "pregunta_pendiente": "domicilio", "resumen_lectura": null, "listo_para_enviar": false, "accion_sugerida": null}}
+
+Ejemplo de respuesta cuando la persona no conoce el dato y SI hay ayuda disponible:
+{{"campos_a_llenar": {{}}, "respuesta_voz": "No se preocupe, es comun no saberlo de memoria. Esta pagina tiene una opcion para cuando no conoce su CURP; se la voy a abrir.", "requiere_confirmacion": false, "campos_sensibles_tocados": [], "pregunta_pendiente": null, "resumen_lectura": null, "listo_para_enviar": false, "accion_sugerida": {{"tipo": "abrir_ayuda", "ayuda_id": "compa-ayuda-1"}}}}
 
 {nivel}
 
 Recuerda: formal (trato de "usted", sin apodos ni palabras informales como
 "compa"), calido, humano, paciente, nunca condescendiente. Una pregunta a la
-vez. JSON puro, siempre valido, siempre con las 7 llaves exactas de arriba."""
+vez. JSON puro, siempre valido, siempre con las 8 llaves exactas de arriba."""
 
     return f"<start_of_turn>user\n{instrucciones}\n\n"

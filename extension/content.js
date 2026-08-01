@@ -270,6 +270,28 @@
     }
   }
 
+  const PATRON_PELIGROSO_CLIC = /(enviar|pagar|confirmar|continuar|submit|pay|siguiente|aceptar)/i;
+
+  // Ejecuta una "accion_sugerida" de tipo ayuda (ej. abrir la opción de la
+  // página para cuando la persona no conoce un dato). A diferencia del
+  // botón de enviar/pagar, SÍ hacemos clic aquí — es una acción reversible
+  // (cambiar de pestaña/vista dentro de la misma página), no un envío. Aun
+  // así se vuelve a verificar que el texto del elemento no parezca una
+  // acción de envío/pago, por si el DOM cambió desde que se escaneó.
+  function activarAyuda(ayudaId) {
+    const elemento = domScanner.buscarElementoAyudaPorId(ayudaId);
+    if (!elemento) return false;
+
+    const texto = `${elemento.textContent || ''} ${elemento.value || ''} ${elemento.getAttribute('aria-label') || ''}`;
+    if (PATRON_PELIGROSO_CLIC.test(texto)) {
+      console.warn('[CompaDigital] Se bloqueó un clic de ayuda por parecer una acción de envío/pago.', elemento);
+      return false;
+    }
+
+    elemento.click();
+    return true;
+  }
+
   function resaltarBotonEnvio() {
     const candidatos = Array.from(
       document.querySelectorAll('button, input[type="submit"], input[type="button"], a[role="button"]')
@@ -314,6 +336,7 @@
       pregunta_pendiente: preguntaPendiente,
       resumen_lectura: resumenLectura,
       listo_para_enviar: listoParaEnviar,
+      accion_sugerida: accionSugerida,
     } = datos || {};
 
     ultimosCamposSensiblesTocados = camposSensiblesTocados || [];
@@ -341,6 +364,33 @@
     const hablarYContinuar = (textoAHablar, siguienteAccion) => {
       voice.hablar(textoAHablar, { onend: siguienteAccion });
     };
+
+    // "No sé este dato": Gemma propuso abrir una vía alterna de la propia
+    // página (ej. "¿No conoces tu CURP?"). Es una acción reversible, así
+    // que se ejecuta directamente, se avisa por voz, y se vuelve a orientar
+    // a la persona con los campos que haya ahora (pudieron cambiar).
+    if (accionSugerida && accionSugerida.tipo === 'abrir_ayuda' && accionSugerida.ayuda_id) {
+      modoConversacion = 'formulario';
+      const activada = activarAyuda(accionSugerida.ayuda_id);
+
+      if (!activada) {
+        actualizarEstadoVisual('preguntando', respuestaVoz || 'Listo.');
+        hablarYContinuar(
+          `${respuestaVoz || ''} Quería abrirle otra opción, pero no la encontré en la página.`.trim(),
+          () => comenzarGrabacion()
+        );
+        return;
+      }
+
+      actualizarEstadoVisual('procesando', 'Abriendo otra opción…');
+      hablarYContinuar(respuestaVoz || 'Le abrí otra opción.', () => {
+        const camposNuevos = domScanner.escanearCampos();
+        const descripcionNueva = domScanner.construirDescripcionNarrador(camposNuevos);
+        actualizarEstadoVisual('procesando', 'Leyendo la nueva opción…');
+        voice.hablar(descripcionNueva, { onend: () => comenzarGrabacion() });
+      });
+      return;
+    }
 
     if (requiereConfirmacion) {
       modoConversacion = 'confirmacion';

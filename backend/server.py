@@ -83,6 +83,14 @@ WHISPER_IDIOMA = os.getenv("WHISPER_IDIOMA", "es")
 # ---------------------------------------------------------------------------
 
 
+class AyudaDisponible(BaseModel):
+    """Enlace/boton cercano a un campo que ofrece una via alterna cuando la
+    persona no conoce/tiene el dato pedido (ej. "¿No conoces tu CURP?")."""
+
+    texto: str
+    id: str
+
+
 class Campo(BaseModel):
     id: str
     tipo: str
@@ -91,6 +99,7 @@ class Campo(BaseModel):
     valor_actual: str = ""
     requerido: bool = False
     sensible: bool = False
+    ayuda_disponible: Optional[AyudaDisponible] = None
 
 
 class Pagina(BaseModel):
@@ -107,6 +116,15 @@ class ProcesarTramiteRequest(BaseModel):
     modo: str = "formulario"
 
 
+class AccionSugerida(BaseModel):
+    """Accion NO destructiva que Gemma propone ejecutar en la pagina (ej.
+    abrir un enlace de ayuda). NUNCA se usa para enviar/pagar/confirmar -
+    esas siguen exigiendo el clic manual de la persona, sin excepcion."""
+
+    tipo: str
+    ayuda_id: str
+
+
 class ProcesarTramiteResponse(BaseModel):
     campos_a_llenar: dict[str, str] = Field(default_factory=dict)
     respuesta_voz: str
@@ -115,6 +133,7 @@ class ProcesarTramiteResponse(BaseModel):
     pregunta_pendiente: Optional[str] = None
     resumen_lectura: Optional[str] = None
     listo_para_enviar: bool = False
+    accion_sugerida: Optional[AccionSugerida] = None
 
 
 def _respuesta_segura_por_defecto() -> ProcesarTramiteResponse:
@@ -123,7 +142,7 @@ def _respuesta_segura_por_defecto() -> ProcesarTramiteResponse:
     return ProcesarTramiteResponse(
         campos_a_llenar={},
         respuesta_voz=(
-            "Perdon, no logre entender bien eso. ¿Me lo puedes repetir, "
+            "Perdon, no logre entender bien eso. ¿Me lo podria repetir, "
             "por favor?"
         ),
         requiere_confirmacion=False,
@@ -131,6 +150,7 @@ def _respuesta_segura_por_defecto() -> ProcesarTramiteResponse:
         pregunta_pendiente=None,
         resumen_lectura=None,
         listo_para_enviar=False,
+        accion_sugerida=None,
     )
 
 

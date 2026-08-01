@@ -29,6 +29,23 @@
     'consentimiento', 'aviso de privacidad', 'privacidad',
   ];
 
+  // Enlaces/botones que suelen ofrecer una vía alterna cuando la persona no
+  // conoce/tiene el dato que se le pide (ej. "¿No conoces tu CURP?"). Muchos
+  // sitios de gobierno ya traen esto; solo hay que saber reconocerlo.
+  const PALABRAS_AYUDA = [
+    'no conoces', 'no conoce', 'no sabes', 'no sabe', 'no tienes', 'no tiene',
+    'no recuerdas', 'no recuerda', 'no cuentas con', 'no cuenta con',
+    'olvidaste', 'olvido', 'olvide', 'buscar', 'ayuda',
+  ];
+
+  // Nunca se debe ofrecer/clicar un elemento de "ayuda" que en realidad sea
+  // una acción de envío/pago - misma lista de palabras peligrosas que usa
+  // content.js para el botón de Enviar/Pagar, para no confundir una cosa
+  // con la otra.
+  const PALABRAS_PELIGROSAS_CLIC = [
+    'enviar', 'pagar', 'confirmar', 'continuar', 'submit', 'pay', 'siguiente', 'aceptar',
+  ];
+
   // Rango Unicode de marcas diacríticas combinantes (U+0300-U+036F), construido
   // por código de carácter para evitar cualquier ambigüedad de codificación.
   const RANGO_DIACRITICOS = new RegExp(
@@ -157,6 +174,43 @@
     return rect.width > 0 || rect.height > 0;
   }
 
+  // Busca, cerca de un campo, un enlace/botón que ofrezca una vía alterna
+  // cuando la persona no conoce ese dato (ej. "¿No conoces tu CURP?" al lado
+  // del campo CURP). Deliberadamente acotado al contenedor más cercano del
+  // campo (no a toda la página) para no agarrar un enlace de ayuda genérico
+  // que no tenga nada que ver con este campo en particular.
+  function buscarAyudaCercana(el) {
+    const contenedor = el.closest('div, section, fieldset, li, form') || el.parentElement;
+    if (!contenedor) return null;
+
+    const candidatos = Array.from(
+      contenedor.querySelectorAll('a[href], button, [role="button"]')
+    );
+
+    for (const candidato of candidatos) {
+      if (candidato === el || !elementoVisible(candidato)) continue;
+      const texto = (candidato.textContent || '').trim();
+      if (!texto) continue;
+      const normalizado = normalizarTexto(texto);
+
+      const esPeligroso = PALABRAS_PELIGROSAS_CLIC.some((kw) => normalizado.includes(normalizarTexto(kw)));
+      if (esPeligroso) continue;
+
+      const esDeAyuda = PALABRAS_AYUDA.some((kw) => normalizado.includes(normalizarTexto(kw)));
+      if (esDeAyuda) return candidato;
+    }
+
+    return null;
+  }
+
+  let _contadorAyuda = 0;
+
+  function idEstableAyuda(el) {
+    if (el.id) return el.id;
+    _contadorAyuda += 1;
+    return `compa-ayuda-${_contadorAyuda}`;
+  }
+
   function escanearCampos() {
     const elementos = Array.from(document.querySelectorAll(SELECTOR_CAMPOS)).filter(elementoVisible);
 
@@ -168,6 +222,19 @@
       }
       const tipo = mapearTipo(el);
 
+      const elementoAyuda = buscarAyudaCercana(el);
+      let ayudaDisponible = null;
+      if (elementoAyuda) {
+        const idAyuda = idEstableAyuda(elementoAyuda);
+        if (!elementoAyuda.id) {
+          elementoAyuda.setAttribute('data-compa-ayuda-id', idAyuda);
+        }
+        ayudaDisponible = {
+          texto: (elementoAyuda.textContent || '').trim().replace(/\s+/g, ' ').slice(0, 120),
+          id: idAyuda,
+        };
+      }
+
       return {
         id,
         tipo,
@@ -176,6 +243,7 @@
         valor_actual: tipo === 'checkbox' ? String(el.checked) : (el.value || ''),
         requerido: esRequerido(el),
         sensible: esSensible(el, etiqueta),
+        ayuda_disponible: ayudaDisponible,
       };
     });
   }
@@ -185,6 +253,14 @@
       document.getElementById(id) ||
       document.getElementsByName(id)[0] ||
       document.querySelector(`[data-compa-id="${CSS.escape(id)}"]`) ||
+      null
+    );
+  }
+
+  function buscarElementoAyudaPorId(id) {
+    return (
+      document.getElementById(id) ||
+      document.querySelector(`[data-compa-ayuda-id="${CSS.escape(id)}"]`) ||
       null
     );
   }
@@ -282,9 +358,14 @@
       partes.push(`Los campos obligatorios son: ${lista}.`);
     }
 
-    const ejemplo = construirEjemploHabla(requeridos[0] || campos[0]);
+    const primerCampo = requeridos[0] || campos[0];
+    const ejemplo = construirEjemploHabla(primerCampo);
     if (ejemplo) {
       partes.push(ejemplo);
+    }
+
+    if (primerCampo && primerCampo.ayuda_disponible) {
+      partes.push('Si no conoce ese dato, dígamelo y busco otra opción para usted.');
     }
 
     partes.push('En un momento empezaré a grabar. Cuando termine de hablar, toque el micrófono otra vez.');
@@ -296,6 +377,7 @@
   global.CompaDigital.domScanner = {
     escanearCampos,
     buscarElementoPorId,
+    buscarElementoAyudaPorId,
     construirDescripcionNarrador,
   };
 })(typeof window !== 'undefined' ? window : globalThis);
