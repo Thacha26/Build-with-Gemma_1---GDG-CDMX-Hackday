@@ -495,9 +495,8 @@
   //      pantalla pero tampoco pueda leer.
   async function anunciarDisponibilidad() {
     const mensaje =
-      'Compa Digital está disponible en esta página. Toque el botón de ' +
-      'micrófono, escriba en el cuadro de texto, o presione Alt, ' +
-      'Mayúscula, C, para empezar a usar el asistente de voz de este trámite.';
+      'Compa Digital disponible. Toque el micrófono, escriba, o presione ' +
+      'Alt, Mayúscula, C.';
 
     // Pequeña espera antes de llenar la región assertive: varios lectores
     // de pantalla solo anuncian un aria-live cuando su contenido CAMBIA

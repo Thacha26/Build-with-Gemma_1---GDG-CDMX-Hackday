@@ -81,10 +81,15 @@
     const mimeType = elegirMimeType();
     fragmentosAudio = [];
 
+    // 128kbps en vez del default del navegador (a veces bastante menor):
+    // mas fidelidad para Whisper, especialmente en voces con acento o con
+    // ruido de fondo, sin volver el archivo pesado (siguen siendo clips
+    // de pocos segundos).
+    const opcionesGrabadora = { audioBitsPerSecond: 128000 };
+    if (mimeType) opcionesGrabadora.mimeType = mimeType;
+
     try {
-      grabadoraActiva = mimeType
-        ? new MediaRecorder(streamActivo, { mimeType })
-        : new MediaRecorder(streamActivo);
+      grabadoraActiva = new MediaRecorder(streamActivo, opcionesGrabadora);
     } catch (error) {
       streamActivo.getTracks().forEach((pista) => pista.stop());
       streamActivo = null;
@@ -169,7 +174,11 @@
     return Boolean(global.speechSynthesis);
   }
 
-  function hablar(texto, { lang = IDIOMA_DEFECTO, onend, onerror, rate = 1, pitch = 1 } = {}) {
+  // 1.25x por defecto (no 1.0): la gente pidió que hablara "más rápido y
+  // directo al punto" - sigue siendo claro, pero sin sentirse lento en
+  // cada turno de una conversación que ya de por sí tiene esperas por
+  // Whisper/Gemma. Cada llamada puede seguir pasando su propio `rate`.
+  function hablar(texto, { lang = IDIOMA_DEFECTO, onend, onerror, rate = 1.25, pitch = 1 } = {}) {
     if (!sintesisDisponible()) {
       if (typeof onend === 'function') onend();
       return null;

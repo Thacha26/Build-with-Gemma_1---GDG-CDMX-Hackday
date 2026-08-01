@@ -297,9 +297,9 @@
     const etiqueta = limpiarEtiquetaParaHabla(campo.etiqueta || campo.id);
     if (!etiqueta) return '';
     if (campo.tipo === 'checkbox') {
-      return `Por ejemplo, para "${etiqueta}" puede decir: "sí, acepto" o "no acepto".`;
+      return `Ej: "sí acepto" o "no acepto".`;
     }
-    return `Por ejemplo, puede decir: "mi ${etiqueta} es..." seguido del dato.`;
+    return `Ej: "mi ${etiqueta} es..."`;
   }
 
   function textoVisibleDeElemento(el) {
@@ -338,45 +338,41 @@
     return resultado;
   }
 
+  // Nota de estilo: esto se lee en voz alta en cada turno, así que se
+  // mantiene deliberadamente breve y directo - frases cortas, sin relleno,
+  // sin repetir información que ya se dijo en el mismo mensaje.
   function construirDescripcionNarrador(campos) {
     const titulo = document.title || 'esta página';
 
     if (!campos.length) {
-      const partes = [`Está en la página "${titulo}".`, 'No encontré campos para llenar aquí.'];
       const accionables = buscarElementosAccionables(3);
 
       if (accionables.length) {
         const lista = unirConY(accionables.map((t) => `"${t}"`));
-        partes.push(`Sí encontré esto en la página: ${lista}. Si busca algo relacionado, puede tocarlo en la pantalla.`);
-      } else {
-        partes.push('Tampoco encontré enlaces o botones visibles para continuar en esta página.');
+        return `"${titulo}". Sin campos, pero encontré: ${lista}. Toque lo que le sirva.`;
       }
-
-      return partes.join(' ');
+      return `"${titulo}". No encontré nada para llenar aquí.`;
     }
 
     const requeridos = campos.filter((c) => c.requerido);
-    const partes = [
-      `Está en la página "${titulo}".`,
-      `Encontré ${campos.length} ${campos.length === 1 ? 'campo' : 'campos'} para llenar.`,
-    ];
-
-    if (requeridos.length) {
-      const lista = requeridos.map((c) => c.etiqueta).join(', ');
-      partes.push(`Los campos obligatorios son: ${lista}.`);
-    }
-
     const primerCampo = requeridos[0] || campos[0];
-    const ejemplo = construirEjemploHabla(primerCampo);
-    if (ejemplo) {
-      partes.push(ejemplo);
+    const partes = [`"${titulo}". ${campos.length} ${campos.length === 1 ? 'campo' : 'campos'}.`];
+
+    // Con muchos obligatorios, leer la lista completa es justo el tipo de
+    // "habla mucho" que se pidió evitar - basta con ir preguntando uno a
+    // uno, que es lo que ya hace el flujo de conversación.
+    if (requeridos.length && requeridos.length <= 3) {
+      partes.push(`Obligatorios: ${requeridos.map((c) => c.etiqueta).join(', ')}.`);
     }
+
+    const ejemplo = construirEjemploHabla(primerCampo);
+    if (ejemplo) partes.push(ejemplo);
 
     if (primerCampo && primerCampo.ayuda_disponible) {
-      partes.push('Si no conoce ese dato, dígamelo y busco otra opción para usted.');
+      partes.push('¿No lo sabe? Dígame y busco otra opción.');
     }
 
-    partes.push('En un momento empezaré a grabar. Cuando termine de hablar, toque el micrófono otra vez.');
+    partes.push('Grabando en un momento; toque el micrófono al terminar.');
 
     return partes.join(' ');
   }

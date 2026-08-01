@@ -234,12 +234,27 @@ def _transcribir_audio(datos_audio: bytes, sufijo: str) -> str:
         segmentos, _info = modelo.transcribe(
             ruta_temporal,
             language=WHISPER_IDIOMA,
+            # Busqueda mas amplia que el default (5): ayuda con acentos
+            # regionales y audio no perfecto, a costa de un poco mas de
+            # tiempo. A temperatura 0 (la que se usa primero) esto SOLO
+            # puede ayudar a la precision, nunca la empeora.
+            beam_size=8,
+            # Sesga la transcripcion hacia el vocabulario esperado en este
+            # dominio (tramites de gobierno mexicanos), para que palabras
+            # como "CURP" o "domicilio" no se confundan con otras que
+            # suenan parecido.
+            initial_prompt=(
+                "Tramite de gobierno mexicano por voz. Vocabulario: CURP, "
+                "RFC, domicilio, nombre completo, apellido materno, fecha "
+                "de nacimiento, numero de servicio, correo electronico, "
+                "si acepto, no lo se."
+            ),
             vad_filter=True,
-            # Cortamos silencios de 500ms+ (el default de faster-whisper es
-            # 2000ms) para que un clip corto tipo "presiona y habla" no le
-            # mande a Whisper un tramo largo de silencio/ruido pegado a la
-            # voz real, que es justo el escenario donde mas alucina.
-            vad_parameters=dict(min_silence_duration_ms=500),
+            # 700ms de silencio para considerarlo una pausa real (no el
+            # default de 2000ms, pensado para audio largo) - pero sin
+            # bajarlo mas, para no arriesgarse a cortar el arranque o el
+            # final de una palabra real en una pausa corta.
+            vad_parameters=dict(min_silence_duration_ms=700),
             # LA causa mas comun de que Whisper entre en un loop repitiendo
             # la misma frase: por defecto, cada segmento se condiciona en el
             # texto que el propio modelo genero para el segmento anterior,
@@ -250,26 +265,20 @@ def _transcribir_audio(datos_audio: bytes, sufijo: str) -> str:
             condition_on_previous_text=False,
             # Prohibe a nivel de decodificacion repetir la misma secuencia
             # de 3 palabras (defensa adicional a la de arriba, y anterior a
-            # el post-proceso de _colapsar_repeticiones).
+            # el post-proceso de _colapsar_repeticiones). A diferencia de
+            # los umbrales de confianza de abajo, esto NO dispara un
+            # reintento con mas temperatura, asi que no le cuesta precision
+            # al resto de la transcripcion.
             no_repeat_ngram_size=3,
-            # Mas agresivo que el default (2.4): un compression_ratio alto
-            # es la firma clasica de texto repetitivo, asi que bajamos el
-            # umbral para que esos segmentos se traten como fallidos (lo
-            # que dispara un reintento con mas temperatura) en vez de
-            # aceptarse tal cual.
-            compression_ratio_threshold=2.2,
-            # Mas estricto que el default (-1.0): rechaza segmentos de baja
-            # confianza en vez de aceptar lo que el modelo haya alucinado
-            # para un audio poco claro.
-            log_prob_threshold=-0.8,
-            # Mas bajo que el default (0.6): preferimos marcar de mas un
-            # tramo como "sin voz" (y perder ese pedacito) a dejar que
-            # Whisper alucine texto sobre silencio o ruido de fondo.
-            no_speech_threshold=0.4,
-            # Mecanismo de faster-whisper pensado especificamente para
-            # cortar un tramo de silencio en cuanto detecta una posible
-            # alucinacion; necesita word_timestamps=True para ubicar donde
-            # empieza el silencio.
+            # OJO: a proposito NO se endurecen compression_ratio_threshold
+            # ni log_prob_threshold por debajo de los defaults de
+            # faster-whisper. Se probo mas estricto antes para atacar la
+            # repeticion, pero eso hace que el modelo rechace mas seguido
+            # su primer intento (temperatura 0, el mas preciso) y reintente
+            # con temperaturas mas altas - que son MAS aleatorias y es
+            # probable que sean la causa real de que "cambie palabras por
+            # otras". Las defensas de arriba (condition_on_previous_text,
+            # no_repeat_ngram_size) ya atacan la repeticion sin ese costo.
             word_timestamps=True,
             hallucination_silence_threshold=2.0,
         )
