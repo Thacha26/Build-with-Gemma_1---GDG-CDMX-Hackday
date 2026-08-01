@@ -21,7 +21,7 @@
       all: unset;
       position: fixed;
       bottom: 24px;
-      right: 24px;
+      left: 24px;
       width: 64px;
       height: 64px;
       min-width: 64px;
@@ -69,7 +69,7 @@
     #panel {
       position: fixed;
       bottom: 100px;
-      right: 24px;
+      left: 24px;
       max-width: 320px;
       min-width: 220px;
       background: #ffffff;
@@ -104,12 +104,12 @@
     }
     @media (max-width: 420px) {
       #panel {
-        right: 12px;
         left: 12px;
+        right: 12px;
         max-width: none;
       }
       #boton {
-        right: 16px;
+        left: 16px;
         bottom: 16px;
       }
     }
