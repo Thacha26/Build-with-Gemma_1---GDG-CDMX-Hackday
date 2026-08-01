@@ -126,6 +126,18 @@
     background: #a5001f;
   }
 
+  .fila-switch {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-top: 12px;
+  }
+
+  .fila-switch label {
+    margin: 0;
+    font-weight: 400;
+  }
+
   .aviso-privacidad {
     font-size: 11px;
     color: #555555;
@@ -173,6 +185,11 @@
     <option value="estandar">Estándar</option>
     <option value="detallado">Detallado</option>
   </select>
+
+  <div class="fila-switch">
+    <input type="checkbox" id="anuncio-automatico" />
+    <label for="anuncio-automatico">Anunciar en voz alta al entrar a una página</label>
+  </div>
 
   <button id="guardar" type="button">Guardar configuración</button>
   <div id="estado-guardado" role="status" aria-live="polite"></div>

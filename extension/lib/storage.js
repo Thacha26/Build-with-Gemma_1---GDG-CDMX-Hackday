@@ -16,6 +16,7 @@
   const DB_KEYS = {
     API_URL: 'apiUrl',
     NIVEL: 'nivelExplicacion',
+    ANUNCIO_AUTOMATICO: 'anuncioAutomatico',
     PERFIL_CIFRADO: 'perfilCifrado',
     PERFIL_IV: 'perfilIv',
     CLAVE_CIFRADO: 'claveCifrado',
@@ -23,6 +24,11 @@
 
   const DEFAULT_API_URL = 'http://localhost:8000';
   const DEFAULT_NIVEL = 'estandar';
+  // Encendido por defecto a propósito: para alguien ciego o analfabeta que
+  // entra a una página por primera vez, no hay otra forma de enterarse de
+  // que Compa Digital existe si nadie se lo dice. Se puede apagar en el
+  // popup para quien no lo necesite.
+  const DEFAULT_ANUNCIO_AUTOMATICO = true;
 
   // Defense in depth: never let anything matching these keywords land in
   // the locally-saved profile, even if a caller forgets to filter it.
@@ -144,20 +150,28 @@
     const almacen = await chrome.storage.local.get([
       DB_KEYS.API_URL,
       DB_KEYS.NIVEL,
+      DB_KEYS.ANUNCIO_AUTOMATICO,
     ]);
     return {
       apiUrl: almacen[DB_KEYS.API_URL] || DEFAULT_API_URL,
       nivelExplicacion: almacen[DB_KEYS.NIVEL] || DEFAULT_NIVEL,
+      anuncioAutomatico:
+        typeof almacen[DB_KEYS.ANUNCIO_AUTOMATICO] === 'boolean'
+          ? almacen[DB_KEYS.ANUNCIO_AUTOMATICO]
+          : DEFAULT_ANUNCIO_AUTOMATICO,
     };
   }
 
-  async function guardarConfig({ apiUrl, nivelExplicacion }) {
+  async function guardarConfig({ apiUrl, nivelExplicacion, anuncioAutomatico }) {
     const cambios = {};
     if (typeof apiUrl === 'string' && apiUrl.trim()) {
       cambios[DB_KEYS.API_URL] = apiUrl.trim();
     }
     if (typeof nivelExplicacion === 'string' && nivelExplicacion.trim()) {
       cambios[DB_KEYS.NIVEL] = nivelExplicacion.trim();
+    }
+    if (typeof anuncioAutomatico === 'boolean') {
+      cambios[DB_KEYS.ANUNCIO_AUTOMATICO] = anuncioAutomatico;
     }
     await chrome.storage.local.set(cambios);
     return obtenerConfig();
@@ -173,5 +187,6 @@
     esCampoProhibido,
     DEFAULT_API_URL,
     DEFAULT_NIVEL,
+    DEFAULT_ANUNCIO_AUTOMATICO,
   };
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -75,6 +75,7 @@
   let elementoTranscripcion = null;
   let elementoFormTexto = null;
   let elementoEntradaTexto = null;
+  let elementoAnuncio = null;
 
   function normalizar(texto) {
     return String(texto || '')
@@ -114,6 +115,7 @@
     elementoTranscripcion = referencias.transcripcion;
     elementoFormTexto = referencias.formTexto;
     elementoEntradaTexto = referencias.entradaTexto;
+    elementoAnuncio = referencias.anuncio;
 
     elementoBoton.addEventListener('click', alternarEscucha);
 
@@ -480,6 +482,38 @@
     hablarYContinuar(respuestaVoz || 'Listo.', () => comenzarGrabacion());
   }
 
+  // --- Anuncio automático al cargar la página ------------------------------
+  //
+  // Sin esto, una persona ciega o analfabeta que entra a una página no
+  // tiene NINGUNA forma de enterarse de que Compa Digital existe: no puede
+  // ver el botón, y nada le dice que está ahí ni cómo usarlo. Este anuncio
+  // es proactivo (no espera que la persona haga nada primero) y usa DOS
+  // canales a la vez, porque no sabemos cuál tiene disponible cada quien:
+  //   1. `aria-live="assertive"` para quien use su PROPIO lector de
+  //      pantalla (NVDA, JAWS, ChromeVox) - no depende de nuestro TTS.
+  //   2. Voz hablada (nuestro propio TTS) para quien no tenga lector de
+  //      pantalla pero tampoco pueda leer.
+  async function anunciarDisponibilidad() {
+    const mensaje =
+      'Compa Digital está disponible en esta página. Toque el botón de ' +
+      'micrófono, escriba en el cuadro de texto, o presione Alt, ' +
+      'Mayúscula, C, para empezar a usar el asistente de voz de este trámite.';
+
+    // Pequeña espera antes de llenar la región assertive: varios lectores
+    // de pantalla solo anuncian un aria-live cuando su contenido CAMBIA
+    // después de insertado, no si ya tenía texto desde el primer instante.
+    if (elementoAnuncio) {
+      setTimeout(() => {
+        elementoAnuncio.textContent = mensaje;
+      }, 400);
+    }
+
+    const config = await storage.obtenerConfig();
+    if (config.anuncioAutomatico) {
+      voice.hablar(mensaje);
+    }
+  }
+
   // --- Mensajería con background.js (atajo de teclado) --------------------
 
   chrome.runtime.onMessage.addListener((mensaje) => {
@@ -490,6 +524,7 @@
 
   function inicializar() {
     inyectarUI();
+    anunciarDisponibilidad();
   }
 
   if (document.readyState === 'loading') {

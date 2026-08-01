@@ -163,10 +163,20 @@
 
     const host = document.createElement('div');
     host.id = 'compa-digital-host';
-    // Anclado a <html>, no a <body>: casi ningún sitio le pone `transform`
-    // al elemento raíz, así que `position: fixed` dentro del shadow root
-    // se ancla de forma confiable al viewport real.
-    document.documentElement.appendChild(host);
+    // Se inserta como PRIMER hijo de <body> (no al final) a propósito: para
+    // alguien que navega con Tab o con un lector de pantalla propio (NVDA,
+    // JAWS, ChromeVox), el orden del DOM es el orden en que se puede llegar
+    // a las cosas. Si el botón quedara al final, habría que tabular por
+    // TODA la página real (que puede tener decenas de campos y enlaces)
+    // antes de siquiera saber que Compa Digital existe. Al ir primero, es
+    // literalmente lo primero que se puede alcanzar con un solo Tab al
+    // entrar a cualquier página. `position: fixed` no depende del lugar en
+    // el DOM, así que esto no cambia dónde se ve el botón en pantalla.
+    if (document.body) {
+      document.body.insertBefore(host, document.body.firstChild);
+    } else {
+      document.documentElement.appendChild(host);
+    }
 
     const shadow = host.attachShadow({ mode: 'open' });
 
@@ -176,7 +186,19 @@
 
     const panel = document.createElement('div');
     panel.id = 'panel';
-    panel.setAttribute('role', 'status');
+    panel.setAttribute('role', 'region');
+    panel.setAttribute('aria-label', 'Compa Digital, asistente de voz para trámites');
+
+    // Región separada, aria-live="assertive": a diferencia de "estado"
+    // (que es "polite" y va cambiando con cada paso de la conversación),
+    // esta es SOLO para el anuncio inicial de que la extensión existe en
+    // esta página - "assertive" hace que la mayoría de lectores de
+    // pantalla lo interrumpan y lo lean de inmediato, sin que la persona
+    // tenga que ir a buscarlo.
+    const anuncio = document.createElement('div');
+    anuncio.id = 'anuncio';
+    anuncio.setAttribute('aria-live', 'assertive');
+    anuncio.setAttribute('role', 'alert');
 
     const estado = document.createElement('div');
     estado.id = 'estado';
@@ -207,6 +229,7 @@
     formTexto.appendChild(entradaTexto);
     formTexto.appendChild(botonEnviarTexto);
 
+    panel.appendChild(anuncio);
     panel.appendChild(estado);
     panel.appendChild(transcripcion);
     panel.appendChild(formTexto);
@@ -217,10 +240,12 @@
     boton.setAttribute('aria-label', 'Activar Compa Digital, asistente de voz para trámites');
     boton.innerHTML = '<span aria-hidden="true">🎙️</span>';
 
-    shadow.appendChild(panel);
+    // El botón va ANTES que el panel en el propio shadow root también, para
+    // que sea lo primero que un Tab encuentre dentro de nuestra propia UI.
     shadow.appendChild(boton);
+    shadow.appendChild(panel);
 
-    return { boton, panel, estado, transcripcion, formTexto, entradaTexto };
+    return { boton, panel, estado, transcripcion, formTexto, entradaTexto, anuncio };
   }
 
   function leerReferencias(shadow) {
@@ -231,6 +256,7 @@
       transcripcion: shadow.getElementById('transcripcion'),
       formTexto: shadow.getElementById('formTexto'),
       entradaTexto: shadow.getElementById('entradaTexto'),
+      anuncio: shadow.getElementById('anuncio'),
     };
   }
 

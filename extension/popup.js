@@ -3,6 +3,7 @@
 
   const campoApiUrl = document.getElementById('api-url');
   const campoNivel = document.getElementById('nivel-explicacion');
+  const campoAnuncioAutomatico = document.getElementById('anuncio-automatico');
   const botonGuardar = document.getElementById('guardar');
   const estadoGuardado = document.getElementById('estado-guardado');
   const listaPerfil = document.getElementById('perfil-lista');
@@ -21,6 +22,7 @@
     const config = await storage.obtenerConfig();
     campoApiUrl.value = config.apiUrl;
     campoNivel.value = config.nivelExplicacion;
+    campoAnuncioAutomatico.checked = config.anuncioAutomatico;
   }
 
   async function cargarPerfil() {
@@ -50,6 +52,7 @@
     await storage.guardarConfig({
       apiUrl: campoApiUrl.value,
       nivelExplicacion: campoNivel.value,
+      anuncioAutomatico: campoAnuncioAutomatico.checked,
     });
     estadoGuardado.textContent = 'Configuración guardada.';
     setTimeout(() => {
