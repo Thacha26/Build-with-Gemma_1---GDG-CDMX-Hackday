@@ -141,7 +141,7 @@
     const estado = document.createElement('div');
     estado.id = 'estado';
     estado.setAttribute('aria-live', 'polite');
-    estado.textContent = 'Compa Digital listo. Toca el micrófono o usa Alt+Shift+C.';
+    estado.textContent = 'Compa Digital listo. Toque el micrófono o use Alt+Shift+C.';
 
     const transcripcion = document.createElement('div');
     transcripcion.id = 'transcripcion';

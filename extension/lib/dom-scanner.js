@@ -206,7 +206,7 @@
       partes.push(`Los campos obligatorios son: ${lista}.`);
     }
 
-    partes.push('Puedes empezar a hablar cuando quieras, por ejemplo diciendo tu nombre y qué trámite quieres hacer.');
+    partes.push('Puede empezar a hablar cuando quiera, por ejemplo diciendo su nombre y qué trámite desea realizar.');
 
     return partes.join(' ');
   }

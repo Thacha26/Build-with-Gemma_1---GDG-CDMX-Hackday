@@ -33,7 +33,9 @@
   ];
 
   const MENSAJE_ERROR_RED =
-    'Uy, se cayó el sistema, compa. Intentemos de nuevo.';
+    'Hubo un problema con el sistema. Por favor, intentemos de nuevo.';
+  const MENSAJE_ERROR_RECONOCIMIENTO =
+    'Hay un problema de conexión con el servicio de reconocimiento de voz de su navegador. Verifique su conexión a internet e intente de nuevo.';
 
   let estado = 'idle';
   let modoConversacion = 'formulario';
@@ -120,7 +122,7 @@
       modoConversacion = 'formulario';
       leerOrientacionInicial();
     } else {
-      finalizarConversacion('Listo, en pausa. Toca el micrófono cuando quieras seguir.');
+      finalizarConversacion('Listo, en pausa. Toque el micrófono cuando desee continuar.');
     }
   }
 
@@ -135,9 +137,9 @@
     if (!voice.reconocimientoDisponible()) {
       actualizarEstadoVisual(
         'idle',
-        'Tu navegador no soporta reconocimiento de voz. Prueba con Google Chrome actualizado.'
+        'Su navegador no admite el reconocimiento de voz. Pruebe con una versión actualizada de Google Chrome.'
       );
-      voice.hablar('Tu navegador no soporta el reconocimiento de voz, compa. Intenta con Chrome actualizado.');
+      voice.hablar('Su navegador no admite el reconocimiento de voz. Intente con una versión actualizada de Chrome.');
       return;
     }
 
@@ -162,7 +164,7 @@
             iniciarTurnoEscucha(reintentosRestantes - 1);
             return;
           }
-          finalizarConversacion('No logré escucharte bien, parece que hay ruido. Toca el micrófono para intentar de nuevo.');
+          finalizarConversacion('No logré escucharlo bien, parece que hay ruido. Toque el micrófono para intentar de nuevo.');
           return;
         }
 
@@ -174,15 +176,30 @@
         }
 
         if (info.error === 'audio-capture' || info.error === 'not-allowed') {
-          const mensajeMic = 'No tengo acceso a tu micrófono. Revisa los permisos del navegador para este sitio.';
+          const mensajeMic = 'No tengo acceso a su micrófono. Revise los permisos del navegador para este sitio.';
           finalizarConversacion(mensajeMic);
           voice.hablar(mensajeMic);
           return;
         }
 
+        // 'network' / 'service-not-allowed': el servicio de reconocimiento
+        // de voz del navegador (no nuestro backend) no pudo conectarse.
+        // Un primer intento se reintenta en silencio por si fue algo
+        // pasajero; si vuelve a fallar, se avisa con un mensaje específico
+        // en vez de confundirlo con una falla de nuestro sistema.
+        if (info.error === 'network' || info.error === 'service-not-allowed') {
+          if (reintentosRestantes > 0) {
+            iniciarTurnoEscucha(0);
+            return;
+          }
+          finalizarConversacion(MENSAJE_ERROR_RECONOCIMIENTO);
+          voice.hablar(MENSAJE_ERROR_RECONOCIMIENTO);
+          return;
+        }
+
         console.error('[CompaDigital] Error de voz', info);
         actualizarEstadoVisual('idle', MENSAJE_ERROR_RED);
-        voice.hablar(MENSAJE_ERROR_RED, { onend: () => actualizarEstadoVisual('idle', 'Toca el micrófono para reintentar.') });
+        voice.hablar(MENSAJE_ERROR_RED, { onend: () => actualizarEstadoVisual('idle', 'Toque el micrófono para reintentar.') });
       },
       onEnd: () => {
         // Si el reconocimiento terminó sin resultado final (silencio/timeout),
@@ -227,7 +244,7 @@
       console.error('[CompaDigital] Error al contactar backend', error);
       actualizarEstadoVisual('idle', MENSAJE_ERROR_RED);
       voice.hablar(MENSAJE_ERROR_RED, {
-        onend: () => actualizarEstadoVisual('idle', 'Toca el micrófono para reintentar.'),
+        onend: () => actualizarEstadoVisual('idle', 'Toque el micrófono para reintentar.'),
       });
     }
   }
@@ -279,8 +296,8 @@
   function manejarConfirmacionExplicita() {
     const boton = resaltarBotonEnvio();
     const mensaje = boton
-      ? 'Ya resalté el botón para enviar. Tú tienes que darle clic, yo no lo voy a hacer por ti, por seguridad.'
-      : 'Confirmaste, pero no encontré el botón de enviar en la página. Búscalo y dale clic tú mismo cuando estés listo.';
+      ? 'Ya resalté el botón para enviar. Usted debe darle clic; por seguridad, yo no lo haré en su lugar.'
+      : 'Usted confirmó, pero no encontré el botón para enviar en la página. Búsquelo y dele clic usted mismo cuando esté listo.';
     actualizarEstadoVisual('listo', mensaje);
     voice.hablar(mensaje, {
       onend: () => finalizarConversacion('Compa Digital en espera.'),
@@ -312,7 +329,7 @@
         return;
       }
       modoConversacion = 'formulario';
-      const mensajeCancelado = 'No confirmaste, así que no voy a tocar el botón de enviar. Podemos seguir corrigiendo lo que necesites.';
+      const mensajeCancelado = 'Usted no confirmó, así que no voy a tocar el botón de enviar. Podemos seguir corrigiendo lo que necesite.';
       actualizarEstadoVisual('preguntando', mensajeCancelado);
       voice.hablar(mensajeCancelado, { onend: () => iniciarTurnoEscucha() });
       return;
@@ -329,8 +346,8 @@
       const listaSensibles = ultimosCamposSensiblesTocados.length
         ? ` Los campos sensibles que se van a enviar son: ${ultimosCamposSensiblesTocados.join(', ')}.`
         : '';
-      const textoConfirmacion = `${resumenLectura || respuestaVoz || ''}${listaSensibles} Si estás de acuerdo, di "sí, confirmo". Si no, dime qué corregir.`.trim();
-      actualizarEstadoVisual('confirmando', 'Esperando tu confirmación de voz…');
+      const textoConfirmacion = `${resumenLectura || respuestaVoz || ''}${listaSensibles} Si está de acuerdo, diga "sí, confirmo". Si no, dígame qué corregir.`.trim();
+      actualizarEstadoVisual('confirmando', 'Esperando su confirmación de voz…');
       hablarYContinuar(textoConfirmacion, () => iniciarTurnoEscucha());
       return;
     }

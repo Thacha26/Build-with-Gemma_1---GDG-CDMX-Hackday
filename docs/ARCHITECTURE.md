@@ -128,7 +128,7 @@ Dos portales de gobierno estáticos (pago de recibo CFE, cita IMSS) servidos loc
 ```json
 {
   "campos_a_llenar": { "nombre": "Carmelita Ruiz" },
-  "respuesta_voz": "Va, ya puse tu nombre. ¿Cuál es tu domicilio?",
+  "respuesta_voz": "Listo, ya registré su nombre. ¿Cuál es su domicilio?",
   "requiere_confirmacion": false,
   "campos_sensibles_tocados": [],
   "pregunta_pendiente": "domicilio",
@@ -142,7 +142,7 @@ Cuando se toca un campo sensible (p. ej. `monto_pago`), la respuesta cambia de f
 ```json
 {
   "campos_a_llenar": { "monto_pago": "850" },
-  "respuesta_voz": "Vas a pagar 850 pesos de tu recibo CFE. Antes de continuar, ¿me confirmas que esto es correcto?",
+  "respuesta_voz": "Va a pagar 850 pesos de su recibo CFE. Antes de continuar, ¿me confirma que esto es correcto?",
   "requiere_confirmacion": true,
   "campos_sensibles_tocados": ["monto_pago"],
   "pregunta_pendiente": null,

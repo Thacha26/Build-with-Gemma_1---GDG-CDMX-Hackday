@@ -89,7 +89,13 @@
   function detenerEscucha() {
     if (reconocedorActivo) {
       try {
-        reconocedorActivo.stop();
+        // abort() en vez de stop(): libera la sesion de audio de inmediato
+        // en vez de esperar un resultado final pendiente. Como siempre
+        // creamos un reconocedor nuevo para el siguiente turno, no nos
+        // interesa ningun resultado tardio del anterior, y esto reduce el
+        // riesgo de "InvalidStateError: recognition already started" al
+        // arrancar el siguiente turno justo despues.
+        reconocedorActivo.abort();
       } catch (error) {
         // ignorar: puede que ya se haya detenido
       }
