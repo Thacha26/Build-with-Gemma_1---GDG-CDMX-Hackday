@@ -281,7 +281,10 @@
           url: location.href,
           campos,
         },
-        perfil_usuario: perfil,
+        // storage.obtenerPerfil() devuelve null cuando aun no hay perfil
+        // guardado (el caso normal la primera vez) - el backend espera un
+        // objeto, nunca null.
+        perfil_usuario: perfil || {},
         nivel_explicacion: config.nivelExplicacion,
         modo: modoConversacion,
       };

@@ -174,11 +174,50 @@
     return Boolean(global.speechSynthesis);
   }
 
-  // 1.25x por defecto (no 1.0): la gente pidió que hablara "más rápido y
-  // directo al punto" - sigue siendo claro, pero sin sentirse lento en
-  // cada turno de una conversación que ya de por sí tiene esperas por
-  // Whisper/Gemma. Cada llamada puede seguir pasando su propio `rate`.
-  function hablar(texto, { lang = IDIOMA_DEFECTO, onend, onerror, rate = 1.25, pitch = 1 } = {}) {
+  // Chrome suele traer varias voces para "es-*" y no todas suenan igual de
+  // bien: dejar que el navegador elija sola (sin fijar `voice`, solo
+  // `lang`) a veces cae en una voz robotica tipo eSpeak en vez de una
+  // neuronal clara. Buscamos explicitamente la mejor disponible:
+  // 1) es-MX exacta, 2) cualquier es-* que no sea local-only ("Google ..."
+  // suele ser una voz de red mas natural), 3) cualquier es-* que haya.
+  let _vozPreferidaCache = null;
+  let _vozPreferidaResuelta = false;
+
+  function elegirVozPreferida() {
+    if (_vozPreferidaResuelta) return _vozPreferidaCache;
+    if (!sintesisDisponible() || typeof global.speechSynthesis.getVoices !== 'function') {
+      return null;
+    }
+
+    const voces = global.speechSynthesis.getVoices();
+    if (!voces.length) {
+      // Muchos navegadores cargan la lista de voces de forma asincrona la
+      // primera vez; no marcamos como "resuelta" todavia para reintentar
+      // en la siguiente llamada a hablar().
+      return null;
+    }
+
+    const esVoces = voces.filter((v) => v.lang && v.lang.toLowerCase().startsWith('es'));
+    const exactaMx = esVoces.find((v) => v.lang.toLowerCase() === 'es-mx');
+    const googleEs = esVoces.find((v) => /google/i.test(v.name || ''));
+    const elegida = exactaMx || googleEs || esVoces[0] || null;
+
+    _vozPreferidaCache = elegida;
+    _vozPreferidaResuelta = true;
+    return elegida;
+  }
+
+  if (sintesisDisponible() && 'onvoiceschanged' in global.speechSynthesis) {
+    global.speechSynthesis.onvoiceschanged = () => {
+      _vozPreferidaResuelta = false;
+    };
+  }
+
+  // 1.1x por defecto (no 1.0): se pidio que hablara mas rapido y directo -
+  // pero 1.25x resulto en que "casi no se entendia", asi que se dejo en
+  // un punto medio. Mas importante que el rate para que se entienda bien
+  // es elegir una voz de mejor calidad (ver elegirVozPreferida arriba).
+  function hablar(texto, { lang = IDIOMA_DEFECTO, onend, onerror, rate = 1.1, pitch = 1 } = {}) {
     if (!sintesisDisponible()) {
       if (typeof onend === 'function') onend();
       return null;
@@ -190,6 +229,11 @@
     enunciado.lang = lang;
     enunciado.rate = rate;
     enunciado.pitch = pitch;
+
+    const vozPreferida = elegirVozPreferida();
+    if (vozPreferida) {
+      enunciado.voice = vozPreferida;
+    }
 
     if (typeof onend === 'function') {
       enunciado.onend = onend;

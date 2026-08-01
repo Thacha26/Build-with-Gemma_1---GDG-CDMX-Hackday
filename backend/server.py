@@ -36,7 +36,7 @@ import requests
 from dotenv import load_dotenv
 from fastapi import FastAPI, File, HTTPException, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 
 from prompts import build_system_prompt
 
@@ -114,6 +114,18 @@ class ProcesarTramiteRequest(BaseModel):
     perfil_usuario: dict[str, Any] = Field(default_factory=dict)
     nivel_explicacion: str = "estandar"
     modo: str = "formulario"
+
+    @field_validator("perfil_usuario", mode="before")
+    @classmethod
+    def _normalizar_perfil_usuario(cls, v: Any) -> dict[str, Any]:
+        # storage.obtenerPerfil() en la extension devuelve `null` (no `{}`)
+        # cuando todavia no hay un perfil guardado - el caso normal para
+        # cualquier persona nueva. Sin esto, Pydantic rechaza la peticion
+        # completa con un 422 ANTES de que el endpoint siquiera se ejecute,
+        # asi que nunca aparece en los logs propios - parece que la
+        # peticion nunca llego, cuando en realidad si llego y fue
+        # rechazada por el framework.
+        return v or {}
 
 
 class AccionSugerida(BaseModel):
