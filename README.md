@@ -10,7 +10,7 @@ Millones de personas en México quedan fuera de los trámites digitales del gobi
 
 ## La solución
 
-**Compa Digital** es una extensión de Chrome que convierte cualquier portal de trámites en una conversación de voz. La persona presiona un botón (o usa el atajo de teclado `Alt+Shift+C`) y simplemente habla como le hablaría a un vecino: *"Oye, quiero pagar la luz de mi cantón, soy Juan Pérez"*. Gemma 4 entiende la intención, mapea los datos a los campos del formulario, y la extensión los llena sola mientras le responde por voz.
+**Tramite hablado** es una extensión de Chrome que convierte cualquier portal de trámites en una conversación de voz. La persona presiona un botón (o usa el atajo de teclado `Alt+Shift+C`) y simplemente habla como le hablaría a un vecino: *"Oye, quiero pagar la luz de mi cantón, soy Juan Pérez"*. Gemma 4 entiende la intención, mapea los datos a los campos del formulario, y la extensión los llena sola mientras le responde por voz.
 
 No es solo un "autofill por voz". El proyecto se diseñó alrededor de seis diferenciadores pensados específicamente para el usuario más vulnerable:
 
