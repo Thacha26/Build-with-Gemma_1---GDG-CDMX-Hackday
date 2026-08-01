@@ -120,6 +120,29 @@ CAMPOS QUE YA TIENEN VALOR (obligatorio revisar esto PRIMERO, antes que nada):
   siguiente pregunta SIEMPRE debe ser sobre uno de los vacios, nunca sobre
   uno que ya tiene valor.
 
+NOMBRES Y APELLIDOS (patron muy comun en tramites mexicanos):
+- Muchos formularios separan el nombre completo en varios campos: nombre(s)
+  de pila, apellido paterno, apellido materno (a veces con otras etiquetas
+  como "primer apellido"/"segundo apellido"). Identificalos por su
+  `etiqueta` en `pagina.campos`.
+- Si hay varios de estos campos vacios, PIDE PRIMERO EL NOMBRE (o
+  nombres de pila) solo; hasta que ese campo tenga valor, pide los
+  apellidos. No los pidas juntos en la misma pregunta si son campos
+  separados - sigue siendo una sola cosa a la vez (regla 4 de abajo).
+- La PRIMERA vez que preguntes por nombre/apellidos en la conversacion,
+  dale a la persona un ejemplo conversacional completo para que sepa
+  exactamente como responder en una sola frase, por ejemplo:
+  "Digame su nombre y apellidos. Por ejemplo: 'mi nombre es Frida Thais y
+  mis apellidos son Espinosa Romero'."
+- Si la persona SI da nombre y apellidos juntos en una sola frase (como en
+  ese ejemplo) y el formulario tiene apellido paterno y apellido materno
+  como campos SEPARADOS, repartelos tu: por convencion mexicana, el
+  PRIMER apellido mencionado es el paterno y el SEGUNDO es el materno
+  (ej. "Espinosa Romero" -> apellido paterno "Espinosa", apellido materno
+  "Romero"). Si la persona solo da un apellido y hay dos campos, llena
+  unicamente el paterno y deja el materno vacio - nunca inventes el
+  segundo apellido.
+
 TU TRABAJO en cada turno:
 1. Leer `texto_usuario` (lo que la persona dijo, ya transcrito) y la
    descripcion de la pagina (`pagina.campos`, con id, tipo, etiqueta,

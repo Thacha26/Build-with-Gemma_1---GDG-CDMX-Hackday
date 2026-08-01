@@ -66,6 +66,32 @@
       70% { box-shadow: 0 0 0 18px rgba(209, 0, 42, 0); }
       100% { box-shadow: 0 0 0 0 rgba(209, 0, 42, 0); }
     }
+    /* Subtítulos: apoyo visual al audio, estilo subtítulo de video clásico
+       (franja oscura, texto blanco grande, centrado abajo). Aparece solo
+       mientras se está hablando (ver lib/voice.js) y desaparece al
+       terminar - no compite en espacio con el botón/panel, que viven en
+       la esquina inferior izquierda. */
+    #subtitulos {
+      position: fixed;
+      left: 50%;
+      bottom: 24px;
+      transform: translateX(-50%);
+      max-width: min(700px, 88vw);
+      background: rgba(0, 0, 0, 0.82);
+      color: #ffffff;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      font-size: 19px;
+      font-weight: 600;
+      line-height: 1.4;
+      padding: 10px 20px;
+      border-radius: 10px;
+      text-align: center;
+      z-index: 2147483000;
+      pointer-events: none;
+    }
+    #subtitulos[hidden] {
+      display: none;
+    }
     #panel {
       position: fixed;
       bottom: 100px;
@@ -240,12 +266,22 @@
     boton.setAttribute('aria-label', 'Activar Trámite Hablado, asistente de voz para trámites');
     boton.innerHTML = '<span aria-hidden="true">🎙️</span>';
 
+    // Subtítulos de lo que el bot está diciendo en este momento. No lleva
+    // aria-live: es un apoyo VISUAL para quien puede ver pero no escucha
+    // bien o tiene el audio apagado; el texto hablado ya se anuncia por
+    // voz, y "estado"/"anuncio" ya cubren lo que necesita un lector de
+    // pantalla. Empieza oculto; lib/voice.js lo muestra/oculta solo.
+    const subtitulos = document.createElement('div');
+    subtitulos.id = 'subtitulos';
+    subtitulos.hidden = true;
+
     // El botón va ANTES que el panel en el propio shadow root también, para
     // que sea lo primero que un Tab encuentre dentro de nuestra propia UI.
     shadow.appendChild(boton);
     shadow.appendChild(panel);
+    shadow.appendChild(subtitulos);
 
-    return { boton, panel, estado, transcripcion, formTexto, entradaTexto, anuncio };
+    return { boton, panel, estado, transcripcion, formTexto, entradaTexto, anuncio, subtitulos };
   }
 
   function leerReferencias(shadow) {
@@ -257,6 +293,7 @@
       formTexto: shadow.getElementById('formTexto'),
       entradaTexto: shadow.getElementById('entradaTexto'),
       anuncio: shadow.getElementById('anuncio'),
+      subtitulos: shadow.getElementById('subtitulos'),
     };
   }
 

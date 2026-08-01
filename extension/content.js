@@ -117,6 +117,11 @@
     elementoEntradaTexto = referencias.entradaTexto;
     elementoAnuncio = referencias.anuncio;
 
+    // A partir de aquí, cualquier voice.hablar(...) en todo content.js
+    // muestra subtítulos automáticamente mientras habla y los oculta al
+    // terminar - no hace falta tocar cada llamada por separado.
+    voice.configurarSubtitulos(referencias.subtitulos);
+
     elementoBoton.addEventListener('click', alternarEscucha);
 
     // Alternativa a hablar: si el micrófono falla, no hay uno disponible, o
@@ -313,6 +318,29 @@
     }
   }
 
+  // Escribe el value usando el SETTER NATIVO del prototipo (input/textarea/
+  // select), no la propiedad `.value` tal cual. Sitios armados con React (y
+  // a veces otros frameworks) reemplazan el setter de `.value` en la
+  // instancia para interceptar cambios y sincronizarlos con su estado
+  // interno; si solo se hace `elemento.value = x`, React nunca se entera
+  // y el campo se ve lleno un instante y luego "se limpia solo" o se
+  // ignora. Llamar al setter original del prototipo evita ese problema
+  // sin necesidad de saber de antemano si la página usa un framework o no.
+  function establecerValorNativo(elemento, valor) {
+    const prototipo =
+      elemento.tagName === 'TEXTAREA'
+        ? window.HTMLTextAreaElement.prototype
+        : elemento.tagName === 'SELECT'
+        ? window.HTMLSelectElement.prototype
+        : window.HTMLInputElement.prototype;
+    const descriptor = Object.getOwnPropertyDescriptor(prototipo, 'value');
+    if (descriptor && typeof descriptor.set === 'function') {
+      descriptor.set.call(elemento, valor);
+    } else {
+      elemento.value = valor;
+    }
+  }
+
   function llenarCampos(camposALlenar) {
     if (!camposALlenar) return;
     for (const [id, valor] of Object.entries(camposALlenar)) {
@@ -321,12 +349,21 @@
         console.warn(`[TramiteHablado] No se encontró el campo "${id}" para llenar.`);
         continue;
       }
+
+      // Foco en ESTE campo antes de escribirle: cada campo se llena de
+      // forma explícita y secuencial (nunca "lo que sea que tenga el foco
+      // en ese momento"), lo que evita que un valor se mezcle con el
+      // campo que haya quedado enfocado por una interacción previa, y
+      // además refleja mejor en pantalla/lectores de pantalla cuál es el
+      // campo relevante en cada paso.
+      elemento.focus();
+
       // Las casillas (términos y condiciones, autorizaciones) no tienen
       // .value útil: se marcan o desmarcan con .checked.
       if (elemento.type === 'checkbox') {
         elemento.checked = esValorAfirmativo(valor);
       } else {
-        elemento.value = valor;
+        establecerValorNativo(elemento, valor);
       }
       elemento.dispatchEvent(new Event('input', { bubbles: true }));
       elemento.dispatchEvent(new Event('change', { bubbles: true }));

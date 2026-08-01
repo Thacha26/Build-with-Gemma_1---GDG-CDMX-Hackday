@@ -213,6 +213,46 @@
     };
   }
 
+  // Diagnostico: si en una maquina la voz sigue sonando mal despues de
+  // todo esto, lo mas probable es que Windows no tenga ningun paquete de
+  // voz en espanol instalado (Configuracion > Hora e idioma > Voz) y el
+  // sistema esta usando una voz de otro idioma o una robotica de
+  // respaldo. Esto expone que voces ve realmente el navegador, para
+  // confirmarlo desde la consola o el popup en vez de adivinar.
+  function listarVocesDisponibles() {
+    if (!sintesisDisponible()) return [];
+    return global.speechSynthesis.getVoices().map((v) => ({
+      nombre: v.name,
+      idioma: v.lang,
+      local: v.localService,
+      esPreferida: v === _vozPreferidaCache,
+    }));
+  }
+
+  // --- Subtítulos en pantalla (apoyo visual al TTS) -----------------------
+  //
+  // El elemento lo registra content.js (viene del Shadow DOM de
+  // shadow-ui.js) una sola vez; hablar() se encarga solo de mostrarlo
+  // mientras se habla y ocultarlo al terminar, sin que cada llamada a
+  // hablar() en content.js tenga que preocuparse por esto.
+  let _elementoSubtitulos = null;
+
+  function configurarSubtitulos(elemento) {
+    _elementoSubtitulos = elemento || null;
+  }
+
+  function mostrarSubtitulo(texto) {
+    if (!_elementoSubtitulos) return;
+    _elementoSubtitulos.textContent = texto;
+    _elementoSubtitulos.hidden = false;
+  }
+
+  function ocultarSubtitulo() {
+    if (!_elementoSubtitulos) return;
+    _elementoSubtitulos.hidden = true;
+    _elementoSubtitulos.textContent = '';
+  }
+
   // 1.1x por defecto (no 1.0): se pidio que hablara mas rapido y directo -
   // pero 1.25x resulto en que "casi no se entendia", asi que se dejo en
   // un punto medio. Mas importante que el rate para que se entienda bien
@@ -235,15 +275,17 @@
       enunciado.voice = vozPreferida;
     }
 
-    if (typeof onend === 'function') {
-      enunciado.onend = onend;
-    }
-    if (typeof onerror === 'function') {
-      enunciado.onerror = onerror;
-    } else if (typeof onend === 'function') {
-      // Aseguramos que la cadena de conversación continúe aunque falle la voz.
-      enunciado.onerror = onend;
-    }
+    enunciado.onstart = () => mostrarSubtitulo(texto);
+
+    const finalizarConSubtitulo = (manejador) => (evento) => {
+      ocultarSubtitulo();
+      if (typeof manejador === 'function') manejador(evento);
+    };
+
+    enunciado.onend = finalizarConSubtitulo(onend);
+    enunciado.onerror = finalizarConSubtitulo(
+      typeof onerror === 'function' ? onerror : onend
+    );
 
     global.speechSynthesis.speak(enunciado);
     return enunciado;
@@ -253,6 +295,7 @@
     if (sintesisDisponible()) {
       global.speechSynthesis.cancel();
     }
+    ocultarSubtitulo();
   }
 
   global.TramiteHablado = global.TramiteHablado || {};
@@ -265,6 +308,8 @@
     grabacionActiva,
     extensionParaMime,
     sintesisDisponible,
+    listarVocesDisponibles,
+    configurarSubtitulos,
     hablar,
     detenerHabla,
   };
