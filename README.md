@@ -1,4 +1,4 @@
-# Compa Digital — Trámites por voz, con Gemma 4
+# Tramite hablado — Trámites por voz, con Gemma 4
 
 **Hackathon:** [Build with Gemma — GDG CDMX Hackday](https://gdg.community.dev/events/details/google-gdg-cdmx-presents-build-with-gemma-gdg-cdmx-hackday/)
 **Categoría:** Equidad e inclusión digitales
@@ -30,8 +30,7 @@ backend/     Servidor FastAPI que integra Gemma 4 (local vía Ollama o Colab ví
              kagglehub/transformers) como traductor coloquial-a-trámite.
 demo/        Mockups estáticos de CFE e IMSS para hacer el demo en vivo sin depender
              de sitios reales (CAPTCHAs, wifi del venue, etc.).
-docs/        Arquitectura, guion de pitch, borrador del artículo de Kaggle y FAQ
-             para jueces.
+docs/        Arquitectura.
 ```
 
 ## Cómo probarlo
@@ -60,10 +59,7 @@ Ver `demo/README.md` para más detalle.
 ## Documentación
 
 - [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) — arquitectura técnica, contrato de API, máquina de estados de seguridad.
-- [`docs/PITCH.md`](docs/PITCH.md) — guion de demo de 3 minutos para jueces.
-- [`docs/KAGGLE_WRITEUP.md`](docs/KAGGLE_WRITEUP.md) — borrador del artículo requerido para la entrega.
-- [`docs/FAQ_JUECES.md`](docs/FAQ_JUECES.md) — preguntas anticipadas de jueces y respuestas.
 
 ## Nota de alcance
 
-Este proyecto es un MVP construido en el marco de un hackathon de fin de semana ("sprint para experimentar, no código de producción"). Prioriza demostrar la integración con Gemma 4, el diseño centrado en accesibilidad y las barreras de seguridad por encima de la cobertura completa de casos reales de producción.
+Este proyecto es un MVP construido en el marco de un hackathon ("sprint para experimentar, no código de producción"). Prioriza demostrar la integración con Gemma 4, el diseño centrado en accesibilidad y las barreras de seguridad por encima de la cobertura completa de casos reales de producción.
